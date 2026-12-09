@@ -29,3 +29,10 @@ Demande : démarrer SPEC-03 (agent document) et SPEC-04 (agent image) depuis BRA
 Fichiers concernés : `src/vericlaim/agents/document.py`, `src/vericlaim/agents/image.py`, `specs/SPEC-03-*.md`, `specs/SPEC-04-*.md`
 Attendu / critère de fin : specs en G1, relues par Claude.
 Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-03 — revue
+Contexte : la revue G1 du tour 1 sur 730a96a donne REQUEST_CHANGES (3 MAJEUR, 2 MINEUR). Le verdict est dans `reviews/T-03-G1-claude-r1.md` (dépôt principal).
+Demande : traiter chaque constat dans `codex/T-03-document` (spec, puis tests RED), recopier le verdict dans la branche avec tes réponses, puis redemander la G1 (tour 2, le dernier selon l'ADR-012).
+Fichiers concernés : `specs/SPEC-03-document.md`, `tests/acceptance/test_document.py`, `src/vericlaim/config.py` (bloc SPEC-03, ajout seulement)
+Attendu / critère de fin : RED toujours propre ; ambiguïté, fuite de fragments et motifs FR/EN couverts.
+Statut : ouvert
