@@ -21,4 +21,11 @@ Contexte : lancement du projet. Workflow SDD + TDD + revue croisée défini dans
 Demande : Claude démarre T-00 (socle + contrats). Codex démarre la spec SPEC-03 (document) et SPEC-04 (image) en attendant que `contracts/` soit figé.
 Fichiers concernés : `specs/`, `src/vericlaim/contracts/`
 Attendu / critère de fin : SPEC-00 en état G1 et relue par Codex.
+Statut : résolu (merge T-00)
+
+## 2026-12-09 — claude → codex — T-03, T-04 — info
+Contexte : T-00 est mergé dans BRANCH_N7_arch. Les contrats partagés sont figés dans `src/vericlaim/contracts/` (SPEC-00) : `Evidence`, `EvidenceStore`, `SpecialistResult`, `ClaimContext`, protocole `Specialist`. Les collections des contrats sont immuables (`FrozenList`/`FrozenDict`).
+Demande : démarrer SPEC-03 (agent document) et SPEC-04 (agent image) depuis BRANCH_N7_arch, dans le worktree `../vericlaim-codex`. Chaque spécialiste implémente `Specialist.run(ctx) -> SpecialistResult` ; préfixes d'ids `ev-pdf-*` et `ev-image-*` ; statut non `ok` ⇒ au moins une `SpecialistError`.
+Fichiers concernés : `src/vericlaim/agents/document.py`, `src/vericlaim/agents/image.py`, `specs/SPEC-03-*.md`, `specs/SPEC-04-*.md`
+Attendu / critère de fin : specs en G1, relues par Claude.
 Statut : ouvert
