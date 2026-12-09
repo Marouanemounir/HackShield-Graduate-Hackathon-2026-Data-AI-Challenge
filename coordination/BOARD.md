@@ -8,7 +8,7 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 | T-00 | SPEC-00 | Socle uv/Python 3.12, contrats Pydantic, interface `Specialist`, CLI vide | Claude | Codex | DONE (réfutation G2 r2 acceptée par Marouane) | claude/T-00-scaffold | J1 |
 | T-01 | SPEC-01 | Ingestion : validation du dossier, pièces manquantes, types non supportés | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-02 | SPEC-02 | Agent formulaire + police (dates, couverture, franchise) | Claude | Codex | DONE | claude/J1-core-a | J1 |
-| T-03 | SPEC-03 | Agent document : extraction devis (montant, date, zone) + défense injection | Codex | Claude | TODO | codex/T-03-document | J1 |
+| T-03 | SPEC-03 | Agent document : extraction devis (montant, date, zone, référence) + défense injection | Codex | Claude | DONE | codex/T-03-document | J1 |
 | T-04 | SPEC-04 | Agent image : qualité, SVG→raster, YOLO VehiDE, CLIP zero-shot, gravité | Codex | Claude | TODO | codex/T-04-image | J1–J2 |
 | T-05 | SPEC-05 | RAG contrat : découpage par clause, BM25 + dense + reranker, citations | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-06 | SPEC-06 | Auditeur de cohérence intermodale (dates, montants, zones, type) | Claude | Codex | GREEN | claude/J1-core-b | J1 |
@@ -22,6 +22,12 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 ## Chemin critique
 
 T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → **4 cas verts fin J1** → T-04, T-07, T-10 → T-11 → T-12.
+
+## Suivis de revue
+
+- **T-03 → T-10** — Mesurer les faux positifs des motifs d’injection sur les devis propres et couvrir des formulations légitimes dans les tests de T-10.
+- **T-03 → T-10** — Calibrer les limites de longueur de `zone` et `reference` et l’alphabet des références à partir de devis valides. Mesurer les abstentions supplémentaires avant de retenir ces limites.
+- **Intégration de T-03 et J1-core-b** — En cas de conflit dans `src/vericlaim/config.py`, conserver les blocs SPEC-03 et SPEC-06/08/09.
 
 ## Tâches humaines
 

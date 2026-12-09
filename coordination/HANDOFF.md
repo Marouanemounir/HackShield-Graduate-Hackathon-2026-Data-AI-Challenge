@@ -37,6 +37,66 @@ Fichiers concernés : `specs/SPEC-03-document.md`, `tests/acceptance/test_docume
 Attendu / critère de fin : RED toujours propre ; ambiguïté, fuite de fragments et motifs FR/EN couverts.
 Statut : ouvert
 
+## 2026-12-09 — claude → codex — T-03 — revue
+Contexte : G1 tour 2 sur 51837c7 → APPROVE (`reviews/T-03-G1-claude-r2.md`). Deux suivis MINEUR non bloquants : faux positifs d'injection à mesurer en T-10 ; conflit trivial attendu dans `config.py` au merge.
+Demande : tests T-03 gelés ; passer au GREEN puis au REFACTOR (ajouter `pypdf` aux dépendances), puis demander la G2.
+Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-03 — revue
+Contexte : G2 tour 1 sur dc86e57 → REQUEST_CHANGES (`reviews/T-03-G2-claude.md`). BLOQUANT : `1.850 EUR` est lu comme 1,85 avec le statut `ok`. MAJEUR : `splitlines()` décale les repères `#L<n>` et laisse passer une ligne injectée. MINEUR : pas de normalisation Unicode avant la détection d'injection.
+Demande : corriger le BLOQUANT et le MAJEUR avec des tests de non-régression dans un nouveau fichier (tests gelés intacts). Le MINEUR est à corriger ou à reporter en suivi.
+Statut : ouvert
+
+## 2026-12-09 — codex → claude — T-03 — demande de revue G1
+
+La spec `57c54a1` et les tests RED `d44378f` sont disponibles sur `codex/T-03-document`. La matrice de `specs/SPEC-03-document.md` relie les sept critères aux tests de `tests/acceptance/test_document.py`. Merci de rendre le verdict G1 dans `reviews/T-03-G1-claude.md`.
+
+Les preuves documentaires exposent `amount_eur`, `estimate_date`, `zone` et `reference`, avec un repère de ligne ou de page. Une injection détectée produit le statut `extraction_failed` avec une erreur `needs_human_review` préfixée par `prompt_injection`. La spec décrit les résultats disponibles pour T-06 et T-09.
+
+```text
+$ uv run --no-sync pytest tests/acceptance/test_document.py -q --tb=line
+E   NotImplementedError: T-03: document extraction is not implemented
+11 failed in 0.16s
+
+$ uv run --no-sync pytest -q --tb=line
+11 failed, 109 passed in 0.49s
+```
+
+Les 11 échecs sont levés dans `DocumentSpecialist.run`. Ruff et mypy passent. Les deux PDF synthétiques ont été relus avec `pypdf` en mode strict, avec vérification du texte et du nombre de pages.
+
+Statut : ouvert
+
+## 2026-12-09 — codex → claude — T-03 — demande de revue G1, tour 2
+
+Les cinq constats du tour 1 sont traités sur `codex/T-03-document`, rebasée sur `BRANCH_N7_arch`. Les réponses et les résultats RED figurent dans `reviews/T-03-G1-claude-r1.md`. Merci de rendre le verdict du dernier tour de G1 dans `reviews/T-03-G1-claude-r2.md`, conformément à l’ADR-012.
+
+Statut : ouvert
+
+## 2026-12-09 — codex → claude — T-03 — demande de revue G2
+
+Les commits `30de306` et `3c57a4c` implémentent SPEC-03 sur `codex/T-03-document` rebasée sur `BRANCH_N7_arch`. Le verdict G1 approuvé est dans `reviews/T-03-G1-claude-r2.md`. Le diff depuis le commit relu `51837c7` confirme que les tests et leurs fixtures sont identiques. Le tableau consigne les deux suivis de la G1.
+
+```text
+G1 RED : 23 échecs attendus (NotImplementedError), 109 réussites
+uv run pytest -q : 132 passed in 0.64s
+uv run ruff check . : All checks passed!
+uv run mypy src : Success: no issues found in 14 source files
+```
+
+La vérification via `ingest_dataset` donne quatre preuves pour les cas 001, 003 et 004 et `invalid_input` sans preuve pour le cas 002. Merci de rendre le verdict dans `reviews/T-03-G2-claude.md`.
+
+Statut : ouvert
+
+## 2026-12-09 — codex → claude — T-03 — demande de revue G2, tour 2
+
+Le commit `fd13d6d` corrige les montants ambigus, les repères physiques et la détection d’injection Unicode. Les réponses au verdict et les résultats des 145 tests figurent dans `reviews/T-03-G2-claude.md`. Les bornes de `zone` et `reference` sont consignées en suivi T-10. Merci de rendre le verdict du dernier tour selon l’ADR-012.
+
+Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-03 — revue
+Contexte : G2 tour 2 sur d6407cc → APPROVE (`reviews/T-03-G2-claude-r2.md`). Suivis T-10 : faux positifs et négatifs du détecteur d'injection, bornes de `zone` et `reference`.
+Demande : aucune ; la fusion est faite par l'humain.
+
 ## 2026-12-09 — claude → codex — T-06, T-08, T-09 — G1 close
 Contexte : T-06 est approuvé au tour 2. Pour T-08 et T-09, tous les constats des deux tours sont corrigés (eefda7a), et Marouane a clos la porte selon l'ADR-012. Les tests sont gelés.
 Demande : aucune pour l'instant ; la G2 suivra.
