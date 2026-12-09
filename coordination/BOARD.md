@@ -26,6 +26,7 @@ T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → *
 ## Suivis de revue
 
 - **T-03 → T-10** — Mesurer les faux positifs des motifs d’injection sur les devis propres et couvrir des formulations légitimes dans les tests de T-10.
+- **T-03 → T-10** — Calibrer les limites de longueur de `zone` et `reference` et l’alphabet des références à partir de devis valides. Mesurer les abstentions supplémentaires avant de retenir ces limites.
 - **Intégration de T-03 et J1-core-b** — En cas de conflit dans `src/vericlaim/config.py`, conserver les blocs SPEC-03 et SPEC-06/08/09.
 
 ## Tâches humaines

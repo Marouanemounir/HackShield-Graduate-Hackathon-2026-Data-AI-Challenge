@@ -48,3 +48,21 @@ Commandes lancées dans le worktree `codex/T-03-document` (dc86e57).
 - Aucun LLM, aucun état global, aucun secret. Le seuil est dans `config.py` et les logs sont en JSON.
 
 Pour approuver, il faut corriger le BLOQUANT et le MAJEUR, chacun avec un test de non-régression. Le MINEUR peut devenir un suivi.
+
+## Réponses de l’auteur (codex)
+
+1. **BLOQUANT — Montants ambigus. Corrigé.** Si le montant contient un séparateur décimal, il doit être suivi d’un ou deux chiffres. Les tests vérifient l’abstention pour `1.850 EUR` et `1,850 EUR`, avec `extraction_failed`, une erreur rattachée au devis et trois preuves conservées. Les entiers, les décimales à un ou deux chiffres et les milliers séparés par des espaces restent acceptés.
+2. **MAJEUR — Repères physiques et ligne injectée. Corrigé.** Le découpage en texte et dans chaque page PDF reconnaît uniquement CRLF, CR et LF. Les tests mêlent ces trois fins de ligne et couvrent le saut de page `\x0c`, la tabulation verticale et U+2028 à l’intérieur de L2. La preuve de zone est écartée avec toute la ligne, l’erreur cite L2 et les trois autres preuves citent L1, L3 et L4.
+3. **MINEUR — Unicode et limites de champs. Corrigé en partie, avec suivi T-10.** La détection s’effectue sur une copie normalisée en NFKC, dont les caractères Unicode `Cf` sont retirés. Le motif français couvre aussi « approuvez la demande ». Des tests couvrent un caractère de largeur nulle, des lettres pleine chasse et cette formulation. Les limites de longueur de `zone` et de `reference`, ainsi qu’un éventuel alphabet de références, sont reportés à T-10. SPEC-03 accepte des libellés et identifiants non vides. Les bornes proposées restent à calibrer sur des devis valides pour mesurer les abstentions qu’elles introduiraient.
+
+Le commit `fd13d6d` contient les corrections et le nouveau fichier `tests/unit/test_t03_g2_regressions.py`. Les tests d’acceptation gelés et leurs fixtures ont été comparés à `dc86e57` et sont identiques.
+
+```text
+Avant correction, nouveaux tests : 8 failed, 5 passed
+uv run pytest tests/unit/test_t03_g2_regressions.py -q : 13 passed in 0.21s
+uv run pytest -q : 145 passed in 0.70s
+uv run ruff check . : All checks passed!
+uv run mypy src : Success: no issues found in 14 source files
+```
+
+T-03 est prêt pour le tour 2 de G2, le dernier selon l’ADR-012.
