@@ -153,6 +153,9 @@ Une pièce jointe fournie sous forme de chaîne est convertie en `Attachment`, a
 | Sortie de spécialiste ou de LLM mal formée | `ValidationError` levée à la frontière ; l'orchestrateur (T-09) la convertit en `extraction_failed` |
 | Identifiant de preuve dupliqué | `ValidationError` : un store ambigu n'est jamais construit |
 | Citation de forme invalide dans une décision | `ValidationError` ; l'existence dans le store est vérifiée en T-08 (`citation_invalid`) |
+| Mutation d'une collection imbriquée d'un contrat | `TypeError` (`FrozenList` / `FrozenDict`) ; un contournement délibéré par les méthodes de `list`/`dict` reste possible en Python |
+
+**Invariant d'intégrité (revue G2 codex r2)** : l'arbitre ne reçoit jamais l'objet EvidenceStore en mémoire, mais un instantané JSON revalidé (`EvidenceStore.model_validate_json(store.model_dump_json())`). Une altération après validation est donc soit rejetée, soit sans effet sur la décision. À tester dans SPEC-08.
 
 ## 7. Métriques et seuils
 
