@@ -120,6 +120,22 @@ Les dossiers perturbés sont construits dans `tmp_path` par copie des fichiers d
 
 | AC | Test | Fichier de code | Statut |
 |---|---|---|---|
+| AC-1 | `tests/acceptance/test_ingest.py::test_ac1_dataset_four_usable_results_with_policy` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-2 | `tests/acceptance/test_ingest.py::test_ac2_clm_syn_001_two_ok_attachments_no_error` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-3 | `tests/acceptance/test_ingest.py::test_ac3_clm_syn_002_missing_repair_document_needs_review` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-4 | `tests/acceptance/test_ingest.py::test_ac4_clm_syn_004_image_not_required_for_mechanical_failure` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-5 | `tests/acceptance/test_ingest.py::test_ac5_format_b_sample_claim_policy_absent` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-6 | `tests/acceptance/test_ingest.py::test_ac6_missing_repair_file_removed_from_claim` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-7 | `tests/acceptance/test_ingest.py::test_ac7_empty_and_unsupported_attachments` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-8 | `tests/acceptance/test_ingest.py::test_ac8_path_outside_root_is_rejected` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-9 | `tests/acceptance/test_ingest.py::test_ac9_unnormalisable_claim_yields_invalid_input` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-10 | `tests/acceptance/test_ingest.py::test_ac10_unknown_policy_id` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-11 | `tests/acceptance/test_ingest.py::test_ac11_out_of_domain_incident_type_and_domain_home` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-12 | `tests/acceptance/test_ingest.py::test_ac12_dataset_isolation_invalid_claim_does_not_block_others` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-13 | `tests/acceptance/test_ingest.py::test_ac13_attachment_content_is_never_read` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-14 | `tests/acceptance/test_ingest.py::test_ac14_incident_type_inferred_when_absent` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-15 | `tests/acceptance/test_ingest.py::test_ac15_embedded_full_policy_used_and_policies_take_priority` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
+| AC-16 | `tests/acceptance/test_ingest.py::test_ac16_collision_with_estimate_but_no_image` | `src/vericlaim/ingest/__init__.py` | ✅ vert |
 
 ## 9. Questions ouvertes
 

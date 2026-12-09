@@ -105,6 +105,21 @@ Les contextes sont construits avec `vericlaim.ingest.ingest_dataset` (T-01) ou d
 
 | AC | Test | Fichier de code | Statut |
 |---|---|---|---|
+| AC-1 | `tests/acceptance/test_form_agent.py::test_ac1_clm001_produces_seven_form_and_policy_evidences` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-2 | `tests/acceptance/test_form_agent.py::test_ac2_clm001_policy_period_coverage_deductible` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-3 | `tests/acceptance/test_form_agent.py::test_ac3_clm004_mechanical_failure_not_covered` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-4 | `tests/acceptance/test_form_agent.py::test_ac4_clm003_days_since_policy_start_and_deductible` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-5 | `tests/acceptance/test_form_agent.py::test_ac5_clm002_has_no_repair_document` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-6 | `tests/acceptance/test_form_agent.py::test_ac6_period_boundary_is_inclusive` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-7 | `tests/acceptance/test_form_agent.py::test_ac7_missing_policy_gives_invalid_input_with_policy_id` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-8 | `tests/acceptance/test_form_agent.py::test_ac8_reporting_delay_days` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-9 | `tests/acceptance/test_form_agent.py::test_ac9_two_runs_are_equal_and_ordered` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-10 | `tests/acceptance/test_form_agent.py::test_ac10_no_file_access_during_run` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-11 | `tests/acceptance/test_form_agent.py::test_ac11_evidences_build_a_schema_valid_store` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-12 | `tests/acceptance/test_form_agent.py::test_ac12_form_specialist_satisfies_specialist_protocol` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-13 | `tests/acceptance/test_form_agent.py::test_ac13_collision_with_glass_only_policy_is_not_covered` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-14 | `tests/acceptance/test_form_agent.py::test_ac14_source_refs_and_attribute_keys_are_exact` | `src/vericlaim/agents/form.py` | ✅ vert |
+| AC-15 | `tests/acceptance/test_form_agent.py::test_ac15_naive_declared_at_is_interpreted_as_utc` | `src/vericlaim/agents/form.py` | ✅ vert |
 
 ## 9. Questions ouvertes
 

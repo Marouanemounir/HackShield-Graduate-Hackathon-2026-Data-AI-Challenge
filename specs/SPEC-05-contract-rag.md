@@ -133,6 +133,24 @@ Pour chaque requête, les `k` meilleures clauses sont retenues ; les doublons so
 
 | AC | Test | Fichier de code | Statut |
 |---|---|---|---|
+| AC-1 | `tests/acceptance/test_contract_rag.py::test_ac1_contract_split_into_five_clauses` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-2 | `tests/acceptance/test_contract_rag.py::test_ac2_polarity_rules` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-3 | `tests/acceptance/test_contract_rag.py::test_ac3_bm25_top1` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-4 | `tests/acceptance/test_contract_rag.py::test_ac4_exclusion_penalised_without_negation` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-5 | `tests/acceptance/test_contract_rag.py::test_ac5_hybrid_with_fake_encoder_same_top1` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-6 | `tests/acceptance/test_contract_rag.py::test_ac6_failing_encoder_falls_back_to_bm25` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-7 | `tests/acceptance/test_contract_rag.py::test_ac7_get_existing_and_missing` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-8 | `tests/acceptance/test_contract_rag.py::test_ac8_clm_syn_001_evidences` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-9 | `tests/acceptance/test_contract_rag.py::test_ac9_clm_syn_004_exclusion_cited_with_best_rank` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-10 | `tests/acceptance/test_contract_rag.py::test_ac10_deterministic_and_sorted` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-11 | `tests/acceptance/test_contract_rag.py::test_ac11_missing_or_clauseless_contract_raises` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-12 | `tests/acceptance/test_contract_rag.py::test_ac12_empty_index_gives_extraction_failed` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-13 | `tests/acceptance/test_contract_rag.py::test_ac13_clause_text_is_data_not_instruction` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-14 | `tests/acceptance/test_contract_rag.py::test_ac14_evidence_store_validates_against_kit_schema` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-15 | `tests/acceptance/test_contract_rag.py::test_ac15_rrf_fusion_determines_top2_and_scores` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-16 | `tests/acceptance/test_contract_rag.py::test_ac16_mechanical_failure_without_negation_term_retrieves_exclusion` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-17 | `tests/acceptance/test_contract_rag.py::test_ac17_duplicate_clause_id_rejected` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
+| AC-18 | `tests/acceptance/test_contract_rag.py::test_ac18_query_encoding_failure_falls_back_to_bm25` | `src/vericlaim/agents/contract_rag.py` | ✅ vert |
 
 ## 9. Questions ouvertes
 
