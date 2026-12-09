@@ -56,6 +56,8 @@ Polarité (déterministe, sur le texte en minuscules) : `exclusion` si le texte 
 
 Recherche : BM25 (`rank_bm25.BM25Okapi`, tokens minuscules alphanumériques, mots vides anglais retirés) sur `title + text` ; si un encodeur est fourni, classement dense par similarité cosinus ; fusion par **Reciprocal Rank Fusion** (`k_rrf = 60`, constante dans `vericlaim.config`). Une clause de polarité `exclusion` est pénalisée (rang BM25 et dense ramené en dernier) quand la requête ne contient aucun terme de négation ou d'exclusion (`without`, `excluded`, `exclusion`, `not`, `no`), pour ne pas retrouver une exclusion sur une requête de couverture.
 
+`search(query, k)` classe **toutes** les clauses (y compris de score nul) et retourne les `min(k, n)` premières ; égalités départagées par l'ordre du contrat. Le constructeur est `ContractIndex(clauses=(), encoder=None, source_name="contract.md")`.
+
 Requêtes construites par `ContractSpecialist` pour un dossier (dans cet ordre) :
 
 | # | Requête | Rôle |

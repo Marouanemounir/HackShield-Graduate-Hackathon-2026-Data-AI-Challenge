@@ -55,7 +55,7 @@ Formats acceptés pour `raw` :
 | Format | Reconnu par | Normalisation |
 |---|---|---|
 | A — `data/synthetic-dataset/claims.json` | `policy_id` à la racine | direct ; pièces jointes en chaînes |
-| B — `data/sample-claim/claim.json` | objet `policy` imbriqué | `policy_id ← policy.policy_id` ; `estimated_amount_eur ← incident.estimated_amount_eur` ; pièces `{type, path}` → `path` ; `declared_at` conservé ; si `domain` présent et ≠ `auto` → hors domaine |
+| B — `data/sample-claim/claim.json` | objet `policy` imbriqué | `policy_id ← policy.policy_id` ; `estimated_amount_eur ← incident.estimated_amount_eur` ; pièces `{type, path}` → `path` (le `kind` est déduit de l'extension, le `type` déclaré est ignoré) ; `declared_at` conservé ; `incident.type` déduit si absent (REQ-10) ; si `domain` présent et ≠ `auto` → hors domaine |
 
 Politique de police : la police est cherchée dans `policies` par `policy_id`. En format B, si elle n'y est pas, l'objet imbriqué est utilisé **seulement** s'il contient tous les champs de `Policy` ; sinon `policy=None` avec une erreur.
 
@@ -76,6 +76,7 @@ Types d'incident auto connus (`vericlaim.config.AUTO_INCIDENT_TYPES`) : `collisi
 - **REQ-7** : Si `incident.type` n'appartient pas aux types auto connus, ou si `domain` ≠ `auto`, alors l'ingestion doit produire une erreur `needs_human_review` « hors domaine » tout en conservant le contexte.
 - **REQ-8** : `ingest_dataset` doit traiter chaque dossier indépendamment : un dossier invalide ne doit pas empêcher le traitement des autres.
 - **REQ-9** : L'ingestion ne doit jamais lire le contenu des pièces jointes au-delà de leur taille.
+- **REQ-10** (classification) : Si `incident.type` est absent (cas du format B), alors l'ingestion doit le déduire de `incident.description` par mots-clés (`vericlaim.config.INCIDENT_TYPE_KEYWORDS`, premier type dont un mot-clé apparaît dans la description en minuscules et sans accents, ordre du dictionnaire) et ajouter un avertissement `type d'incident déduit : <type>`. Si aucun mot-clé ne correspond, le type vaut `unknown` (donc hors domaine, REQ-7).
 
 ## 5. Critères d'acceptation
 
@@ -94,6 +95,7 @@ Types d'incident auto connus (`vericlaim.config.AUTO_INCIDENT_TYPES`) : `collisi
 | AC-11 | un incident de type `house_fire` ; un dossier format B avec `domain="home"` | ingestion | erreur `needs_human_review` contenant « hors domaine », contexte conservé | REQ-7 |
 | AC-12 | un jeu de 3 dossiers dont le 2ᵉ invalide | `ingest_dataset` | 3 résultats, le 1ᵉʳ et le 3ᵉ exploitables | REQ-8 |
 | AC-13 | une pièce existante | ingestion avec `Path.read_bytes` et `open` en lecture neutralisés (monkeypatch qui lève) | ingestion réussie | REQ-9 |
+| AC-14 | `data/sample-claim/claim.json` (sans `incident.type`, description « Choc lateral gauche lors d'une manoeuvre de stationnement. ») ; puis une variante dont la description est « Panne moteur sur autoroute » ; puis « Evenement inexplique » | ingestion avec `policies={}` | types `collision`, `mechanical_failure`, `unknown` ; avertissement « type d'incident déduit » pour les deux premiers ; pas d'erreur « hors domaine » pour les deux premiers, une pour le troisième | REQ-10, REQ-7 |
 
 Les dossiers perturbés sont construits dans `tmp_path` par copie des fichiers du kit.
 

@@ -29,6 +29,18 @@ DAMAGE_IMAGE_REQUIRED_FOR: Final[frozenset[str]] = frozenset(
     {"collision", "vandalism", "glass", "theft_damage"}
 )
 
+#: Deterministic incident-type classifier used when the form omits incident.type (REQ-10).
+#: Keywords are matched on the lower-cased, accent-stripped description, in this order.
+INCIDENT_TYPE_KEYWORDS: Final[dict[str, tuple[str, ...]]] = {
+    "glass": ("pare-brise", "vitre", "windshield", "glass"),
+    "theft": ("vol ", "vole", "theft", "stolen"),
+    "mechanical_failure": ("panne", "moteur", "engine", "breakdown", "mechanical"),
+    "vandalism": ("vandalisme", "vandalism", "rayure volontaire"),
+    "fire": ("incendie", "en feu", "fire"),  # pas "feu" seul : « feu rouge »
+    "natural_event": ("grele", "inondation", "tempete", "hail", "flood", "storm"),
+    "collision": ("choc", "collision", "accroch", "impact", "heurt", "crash"),
+}
+
 # --- SPEC-02 Form agent ----------------------------------------------------------------
 
 #: Policy coverage key required for each incident type (None = no matching coverage).
