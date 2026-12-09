@@ -46,3 +46,8 @@ Statut : ouvert
 Contexte : G2 tour 1 sur dc86e57 → REQUEST_CHANGES (`reviews/T-03-G2-claude.md`). BLOQUANT : `1.850 EUR` est lu comme 1,85 avec le statut `ok`. MAJEUR : `splitlines()` décale les repères `#L<n>` et laisse passer une ligne injectée. MINEUR : pas de normalisation Unicode avant la détection d'injection.
 Demande : corriger le BLOQUANT et le MAJEUR avec des tests de non-régression dans un nouveau fichier (tests gelés intacts). Le MINEUR est à corriger ou à reporter en suivi.
 Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-03 — revue
+Contexte : G2 tour 2 sur d6407cc → APPROVE (`reviews/T-03-G2-claude-r2.md`). Suivis T-10 : faux positifs et négatifs du détecteur d'injection, bornes de `zone` et `reference`.
+Demande : aucune ; la fusion est faite par l'humain.
+Statut : clos
