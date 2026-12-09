@@ -15,6 +15,7 @@
 | ADR-009 | UI : Streamlit d'abord ; migration Next.js uniquement si temps restant en fin de J3 | ACCEPTED |
 | ADR-010 | Entraînement YOLO sur GPU Kaggle (VehiDE déjà hébergé) ; poids < 25 Mo versionnés ou téléchargés au démarrage | ACCEPTED |
 | ADR-011 | Second avis visuel optionnel par un modèle vision-langage disponible sur NVIDIA NIM ou Groq, comparé à YOLO (désaccord → signal de cohérence) | PROPOSED |
+| ADR-012 | Convergence des revues : 2 tours maximum par porte en 24 h ; ensuite les constats non bloquants deviennent des suivis du tableau et l'humain tranche les BLOQUANTS contestés (motif : G1 de T-01/T-02/T-05 a pris 3 tours). Commits sans aucune attribution IA ; les prompts de revue sont envoyés par l'humain | ACCEPTED (Marouane, 2026-12-09) |
 
 ---
 
