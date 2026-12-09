@@ -1,0 +1,122 @@
+# SPEC-01 — Ingestion et validation du dossier
+
+| Champ | Valeur |
+|---|---|
+| Ticket | T-01 |
+| Propriétaire | claude |
+| Relecteur | codex |
+| État | G1 |
+| Critères de la grille visés | Fonctionnement (25) : « erreurs gérées » ; Évaluation (15) : perturbations « pièce supprimée », « fichier illisible » |
+
+## 1. Contexte et objectif
+
+Premier maillon de la chaîne (`ARCHITECTURE.md` : Validation). Il reçoit un dossier brut dans l'un des deux formats du kit, le normalise en `Claim` canonique (SPEC-00), retrouve la `Policy`, contrôle les pièces jointes et produit un `IngestResult` exploitable par l'orchestrateur. Il ne lit **pas** le contenu des pièces (rôle des spécialistes) : il vérifie leur présence, leur type et leur emplacement.
+
+## 2. Hors périmètre
+
+- Extraction du contenu des pièces (T-02, T-03, T-04).
+- Décision et routage (T-08, T-09) : l'ingestion signale, elle ne décide pas.
+
+## 3. Interfaces
+
+Module `vericlaim.ingest`.
+
+```python
+class AttachmentCheck(ContractModel):
+    path: str                      # tel que déclaré dans le dossier
+    kind: AttachmentKind
+    status: Literal["ok", "missing", "empty", "unsupported", "outside_root"]
+
+class IngestResult(ContractModel):
+    claim_id: str | None
+    context: ClaimContext | None   # None seulement si le dossier est inexploitable
+    attachments: list[AttachmentCheck]
+    missing_documents: list[Literal["damage_image", "repair_document"]]
+    errors: list[SpecialistError]  # états : invalid_input ou needs_human_review
+    warnings: list[str]
+    @property
+    def usable(self) -> bool: ...  # context is not None
+
+def ingest_claim(
+    raw: Mapping[str, Any],
+    base_dir: Path,
+    policies: Mapping[str, Policy] | None = None,
+    allowed_root: Path | None = None,   # défaut : base_dir.parent
+) -> IngestResult: ...
+
+def load_policies(path: Path) -> dict[str, Policy]: ...
+
+def ingest_dataset(dataset_dir: Path) -> list[IngestResult]:
+    """Lit <dataset_dir>/claims.json et <dataset_dir>/policies.json."""
+```
+
+Formats acceptés pour `raw` :
+
+| Format | Reconnu par | Normalisation |
+|---|---|---|
+| A — `data/synthetic-dataset/claims.json` | `policy_id` à la racine | direct ; pièces jointes en chaînes |
+| B — `data/sample-claim/claim.json` | objet `policy` imbriqué | `policy_id ← policy.policy_id` ; `estimated_amount_eur ← incident.estimated_amount_eur` ; pièces `{type, path}` → `path` ; `declared_at` conservé ; si `domain` présent et ≠ `auto` → hors domaine |
+
+Politique de police : la police est cherchée dans `policies` par `policy_id`. En format B, si elle n'y est pas, l'objet imbriqué est utilisé **seulement** s'il contient tous les champs de `Policy` ; sinon `policy=None` avec une erreur.
+
+Pièces requises (constantes dans `vericlaim.config`) :
+- `repair_document` (au moins une pièce `pdf` ou `text` présente) : requise pour tout dossier ;
+- `damage_image` (au moins une pièce `image` présente) : requise si `incident.type` ∈ `{"collision", "vandalism", "glass", "theft_damage"}`.
+
+Types d'incident auto connus (`vericlaim.config.AUTO_INCIDENT_TYPES`) : `collision`, `mechanical_failure`, `theft`, `theft_damage`, `glass`, `vandalism`, `fire`, `natural_event`.
+
+## 4. Exigences (EARS)
+
+- **REQ-1** : Quand un dossier au format A ou B est valide, l'ingestion doit produire un `ClaimContext` dont la `Claim` est canonique et la `Policy` retrouvée.
+- **REQ-2** : Si le dossier ne peut pas être normalisé en `Claim` (champ obligatoire absent, date invalide, montant négatif), alors l'ingestion doit retourner `context=None` et une erreur `invalid_input` décrivant le champ, sans lever d'exception.
+- **REQ-3** : Si la police est introuvable ou incomplète, alors l'ingestion doit retourner un contexte avec `policy=None` et une erreur `invalid_input` mentionnant le `policy_id`.
+- **REQ-4** : Pour chaque pièce jointe, l'ingestion doit établir un statut : `missing` si le fichier n'existe pas, `empty` s'il fait 0 octet, `unsupported` si son type est `unknown`, `outside_root` si son chemin résolu sort de `allowed_root`, sinon `ok`. Chaque statut autre que `ok` produit une erreur `invalid_input` avec `source_ref` = chemin déclaré.
+- **REQ-5** : Une pièce de statut autre que `ok` ne doit pas figurer dans `context.claim.attachments` ; le dossier reste exploitable.
+- **REQ-6** : Si une pièce requise par le type d'incident manque (après REQ-5), alors l'ingestion doit l'ajouter à `missing_documents` et produire une erreur `needs_human_review` (clause C-03 : une pièce manquante ne prouve pas une fraude).
+- **REQ-7** : Si `incident.type` n'appartient pas aux types auto connus, ou si `domain` ≠ `auto`, alors l'ingestion doit produire une erreur `needs_human_review` « hors domaine » tout en conservant le contexte.
+- **REQ-8** : `ingest_dataset` doit traiter chaque dossier indépendamment : un dossier invalide ne doit pas empêcher le traitement des autres.
+- **REQ-9** : L'ingestion ne doit jamais lire le contenu des pièces jointes au-delà de leur taille.
+
+## 5. Critères d'acceptation
+
+| AC | Étant donné | Quand | Alors | REQ |
+|---|---|---|---|---|
+| AC-1 | `data/synthetic-dataset` | `ingest_dataset` | 4 résultats exploitables, chacun avec sa `Policy` (ids `POL-SYN-AUTO-00x`) | REQ-1, REQ-8 |
+| AC-2 | `CLM-SYN-001` | ingestion | 2 pièces `ok` (`image`, `text`), `missing_documents == []`, aucune erreur | REQ-1, REQ-4 |
+| AC-3 | `CLM-SYN-002` (image seule, collision) | ingestion | `missing_documents == ["repair_document"]`, une erreur `needs_human_review` | REQ-6 |
+| AC-4 | `CLM-SYN-004` (devis seul, `mechanical_failure`) | ingestion | `missing_documents == []` (image non requise), aucune erreur | REQ-6 |
+| AC-5 | `data/sample-claim/claim.json` (format B, police absente de `policies`, objet imbriqué incomplet) | ingestion avec `policies={}` | contexte exploitable, `claim.policy_id == "POL-SYN-001"`, `estimated_amount_eur == 1850`, 4 pièces `ok`, `policy is None`, une erreur `invalid_input` citant `POL-SYN-001` | REQ-1, REQ-3 |
+| AC-6 | `CLM-SYN-001` dont le devis pointe vers un fichier inexistant | ingestion | pièce `missing`, erreur `invalid_input` avec ce `source_ref`, la pièce est retirée de la `Claim`, `missing_documents == ["repair_document"]` | REQ-4, REQ-5, REQ-6 |
+| AC-7 | une pièce vide (0 octet) et une pièce `.docx` | ingestion | statuts `empty` et `unsupported`, une erreur `invalid_input` chacune | REQ-4 |
+| AC-8 | une pièce `../../../../etc/hosts` | ingestion | statut `outside_root`, erreur `invalid_input`, pièce exclue | REQ-4, REQ-5 |
+| AC-9 | des dossiers sans `incident`, avec date `2026-13-45`, avec montant `-10` | ingestion | `context is None`, `usable is False`, une erreur `invalid_input` par dossier, aucune exception | REQ-2 |
+| AC-10 | `CLM-SYN-001` avec `policy_id` inconnu | ingestion | contexte exploitable, `policy is None`, erreur `invalid_input` | REQ-3 |
+| AC-11 | un incident de type `house_fire` ; un dossier format B avec `domain="home"` | ingestion | erreur `needs_human_review` contenant « hors domaine », contexte conservé | REQ-7 |
+| AC-12 | un jeu de 3 dossiers dont le 2ᵉ invalide | `ingest_dataset` | 3 résultats, le 1ᵉʳ et le 3ᵉ exploitables | REQ-8 |
+| AC-13 | une pièce existante | ingestion avec `Path.read_bytes` et `open` en lecture neutralisés (monkeypatch qui lève) | ingestion réussie | REQ-9 |
+
+Les dossiers perturbés sont construits dans `tmp_path` par copie des fichiers du kit.
+
+## 6. Cas d'erreur et états
+
+| Situation | État | Effet aval |
+|---|---|---|
+| Dossier non normalisable | `invalid_input`, `context=None` | l'orchestrateur produit une décision `undetermined` / `human_review` sans appeler les spécialistes |
+| Police introuvable / incomplète | `invalid_input` | spécialiste contrat sans police → revue humaine |
+| Pièce manquante, vide, non supportée, hors racine | `invalid_input` par pièce | pièce ignorée ; peut déclencher REQ-6 |
+| Pièce requise absente | `needs_human_review` | route `human_review`, citation C-03 |
+| Hors domaine | `needs_human_review` | route `human_review` |
+
+## 7. Métriques et seuils
+
+- Taux de dossiers perturbés correctement signalés (pièce supprimée, vide, illisible, hors racine) : cible 100 %.
+- Latence d'ingestion p95 < 50 ms par dossier.
+
+## 8. Matrice de traçabilité (remplie en GREEN)
+
+| AC | Test | Fichier de code | Statut |
+|---|---|---|---|
+
+## 9. Questions ouvertes
+
+- Un PDF illisible (corrompu mais non vide) est détecté par l'agent document (T-03), pas ici.

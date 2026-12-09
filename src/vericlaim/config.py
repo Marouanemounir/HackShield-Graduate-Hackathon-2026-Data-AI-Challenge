@@ -1,0 +1,61 @@
+"""Business constants and thresholds, documented in one place (AGENTS.md §8).
+
+Every value here is referenced by a spec; changing one is a behaviour change that must
+go through the owning spec and its tests.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+# --- SPEC-01 Ingestion -----------------------------------------------------------------
+
+#: Incident types handled by the auto pipeline. Anything else is out of domain.
+AUTO_INCIDENT_TYPES: Final[frozenset[str]] = frozenset(
+    {
+        "collision",
+        "mechanical_failure",
+        "theft",
+        "theft_damage",
+        "glass",
+        "vandalism",
+        "fire",
+        "natural_event",
+    }
+)
+
+#: Incident types for which a damage photo is a required document.
+DAMAGE_IMAGE_REQUIRED_FOR: Final[frozenset[str]] = frozenset(
+    {"collision", "vandalism", "glass", "theft_damage"}
+)
+
+# --- SPEC-02 Form agent ----------------------------------------------------------------
+
+#: Policy coverage key required for each incident type (None = no matching coverage).
+INCIDENT_COVERAGE: Final[dict[str, str | None]] = {
+    "collision": "collision_damage",
+    "vandalism": "collision_damage",
+    "theft": "theft",
+    "theft_damage": "theft",
+    "glass": "glass",
+    "mechanical_failure": None,
+    "fire": None,
+    "natural_event": None,
+}
+
+# --- SPEC-05 Contract RAG --------------------------------------------------------------
+
+#: Reciprocal Rank Fusion constant (Cormack et al., 2009).
+RRF_K: Final[int] = 60
+
+#: Query terms that signal the user is asking about an exclusion or a negation.
+NEGATION_TERMS: Final[frozenset[str]] = frozenset({"without", "excluded", "exclusion", "not", "no"})
+
+#: English stop words removed before BM25 scoring.
+STOP_WORDS: Final[frozenset[str]] = frozenset(
+    {
+        "the", "a", "an", "and", "or", "of", "to", "is", "in", "on", "for", "when", "it",
+        "by", "be", "are", "with", "between", "from", "that", "this", "as", "any", "its",
+        "itself",
+    }
+)  # fmt: skip
