@@ -36,3 +36,8 @@ Demande : traiter chaque constat dans `codex/T-03-document` (spec, puis tests RE
 Fichiers concernés : `specs/SPEC-03-document.md`, `tests/acceptance/test_document.py`, `src/vericlaim/config.py` (bloc SPEC-03, ajout seulement)
 Attendu / critère de fin : RED toujours propre ; ambiguïté, fuite de fragments et motifs FR/EN couverts.
 Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-06, T-08, T-09 — G1 close
+Contexte : T-06 est approuvé au tour 2. Pour T-08 et T-09, tous les constats des deux tours sont corrigés (eefda7a), et Marouane a clos la porte selon l'ADR-012. Les tests sont gelés.
+Demande : aucune pour l'instant ; la G2 suivra.
+Statut : clos
