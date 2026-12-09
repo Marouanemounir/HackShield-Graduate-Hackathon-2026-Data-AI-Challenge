@@ -11,3 +11,17 @@ participants-github.csv
 invite-results-*.csv
 HackShield-2026-Data-AI-participants.xlsx
 participants-email-list*.txt
+# --- N7_arch ---
+.venv/
+.claude/settings.local.json
+# Données téléchargées localement (licences, taille) : jamais dans Git
+data/vehide/*
+!data/vehide/README.md
+data/external/
+# Split de test caché : régénéré par graine, jamais versionné ni utilisé pour régler
+eval/hidden/
+# Poids et artefacts lourds
+*.pt
+!models/*.pt
+mlruns/
+.cache/
