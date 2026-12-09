@@ -1,6 +1,13 @@
 """Shared VeriClaim contracts (SPEC-00). Any change requires an accepted ADR."""
 
-from vericlaim.contracts.claim import Attachment, AttachmentKind, Claim, Incident, Policy, kind_from_path
+from vericlaim.contracts.claim import (
+    Attachment,
+    AttachmentKind,
+    Claim,
+    Incident,
+    Policy,
+    kind_from_path,
+)
 from vericlaim.contracts.decision import (
     CITATION_PATTERN,
     Citation,

@@ -5,7 +5,7 @@
 | Ticket | T-00 |
 | Propriétaire | claude |
 | Relecteur | codex |
-| État | G1 |
+| État | APPROVED (G1 codex r2) |
 | Critères de la grille visés | Traçabilité (10), Code et documentation (10), Fonctionnement (25) |
 
 ## 1. Contexte et objectif
@@ -163,6 +163,20 @@ Une pièce jointe fournie sous forme de chaîne est convertie en `Attachment`, a
 
 | AC | Test | Fichier de code | Statut |
 |---|---|---|---|
+| AC-1 | `test_ac1_package_exposes_version` | src/vericlaim/__init__.py | vert |
+| AC-2 | `test_ac2_evidence_rejects_invalid[6 cas]` | contracts/evidence.py `Evidence` | vert |
+| AC-3 | `test_ac3_contract_evidence_prefixes_accepted[2 cas]` | contracts/evidence.py `EVIDENCE_PREFIXES` | vert |
+| AC-4 | `test_ac4_store_rejects_duplicate_evidence_ids` | contracts/evidence.py `EvidenceStore._unique_ids` | vert |
+| AC-5 | `test_ac5_store_lookup_get_has_ids` | contracts/evidence.py `get/has/ids` | vert |
+| AC-6 | `test_ac6_sample_store_roundtrips_and_validates_schema` | contracts/evidence.py `_omit_missing_source_ref` | vert |
+| AC-7 | `test_ac7_decision_accepts_results_expectations_example` | contracts/decision.py `Decision` | vert |
+| AC-8 | `test_ac8_decision_rejects_invalid[7 cas]` | contracts/decision.py `Decision._invariants`, `Citation` | vert |
+| AC-9 | `test_ac9_synthetic_claims_and_policies_load` | contracts/claim.py `Attachment._from_plain_path` | vert |
+| AC-10 | `test_ac10_specialist_result_status_errors_consistency` | contracts/specialist.py `_status_matches_errors` | vert |
+| AC-11 | `test_ac11_contracts_are_immutable` | contracts/_base.py `ContractModel` | vert |
+| AC-12 | `test_ac12_error_state_has_exactly_five_values` | contracts/decision.py `ErrorState` | vert |
+| AC-13 | `test_ac13_specialist_protocol_runtime_check` | contracts/specialist.py `Specialist` | vert |
+| AC-14 | `test_ac14_cli_version_prints_version_and_exits_0 (test_cli.py)` | src/vericlaim/cli.py | vert |
 
 ## 9. Questions ouvertes
 
