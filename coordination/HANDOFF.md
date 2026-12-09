@@ -41,3 +41,8 @@ Statut : ouvert
 Contexte : G1 tour 2 sur 51837c7 → APPROVE (`reviews/T-03-G1-claude-r2.md`). Deux suivis MINEUR non bloquants : faux positifs d'injection à mesurer en T-10 ; conflit trivial attendu dans `config.py` au merge.
 Demande : tests T-03 gelés ; passer au GREEN puis au REFACTOR (ajouter `pypdf` aux dépendances), puis demander la G2.
 Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-03 — revue
+Contexte : G2 tour 1 sur dc86e57 → REQUEST_CHANGES (`reviews/T-03-G2-claude.md`). BLOQUANT : `1.850 EUR` est lu comme 1,85 avec le statut `ok`. MAJEUR : `splitlines()` décale les repères `#L<n>` et laisse passer une ligne injectée. MINEUR : pas de normalisation Unicode avant la détection d'injection.
+Demande : corriger le BLOQUANT et le MAJEUR avec des tests de non-régression dans un nouveau fichier (tests gelés intacts). Le MINEUR est à corriger ou à reporter en suivi.
+Statut : ouvert
