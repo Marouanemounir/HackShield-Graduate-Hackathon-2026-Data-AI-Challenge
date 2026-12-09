@@ -55,7 +55,7 @@ class Pipeline:
         retries: int = SPECIALIST_RETRIES,
     ) -> None: ...
     async def process(self, raw: Mapping[str, Any], base_dir: Path,
-                      policies: Mapping[str, Policy]) -> ClaimOutcome: ...
+                      policies: Mapping[str, Policy], position: int = 1) -> ClaimOutcome: ...
     async def process_dataset(self, dataset_dir: Path) -> list[ClaimOutcome]: ...
 
 # vericlaim.cli
@@ -64,12 +64,15 @@ class Pipeline:
 
 **Déroulé de `process`** :
 
-1. `ingest_claim`. Si le dossier n'est pas exploitable : aucune autre étape métier ; décision `undetermined` / `human_review`, `error_states` = états d'ingestion, citations vides, `rule == "R0"`, `fraud_risk == "unknown"`, `store` = `None`, étapes suivantes tracées `skipped`.
+0. **Identifiant.** `claim_id` = `raw["claim_id"]` si c'est une chaîne non vide, sinon l'identifiant de repli déterministe `SANS-ID-<position sur 3 chiffres>` (`SANS-ID-001`…). `process_dataset` passe la position 1-based du dossier dans `claims.json`, ce qui rend le repli unique dans un lot.
+1. `ingest_claim`. Si le dossier n'est pas exploitable : aucune autre étape métier ; décision `undetermined` / `human_review`, `error_states` = états d'ingestion, citations vides, `rule == "R0"`, `fraud_risk == "unknown"`, `store` = `None`. La trace contient alors exactement `ingest` (statut `invalid_input`) puis `specialists`, `consistency`, `fraud`, `arbiter`, `letter`, toutes `skipped`.
 2. Spécialistes lancés **en parallèle** (`asyncio.gather`), chacun sous `asyncio.wait_for(timeout_s)`. Une exception ou un dépassement provoque jusqu'à `retries` nouvelles tentatives ; après épuisement, le spécialiste est compté en `extraction_failed` avec une `SpecialistError` `extraction_failed` (message avec le nom de l'agent et le type d'exception, sans trace). Un résultat retourné (même non `ok`) n'est **pas** retenté.
 3. Fusion des preuves dans l'ordre des spécialistes ; un `evidence_id` déjà présent est écarté avec une `SpecialistError` `extraction_failed`.
-4. `audit` (SPEC-06), puis `fraud_scorer.score`. Une exception du scorer donne `FraudAssessment(score=0.0)` et une étape `fraud` en `error` ; l'arbitre reçoit alors `needs_human_review` dans `upstream_errors`.
-5. `EvidenceStore`, puis **instantané** `EvidenceStore.model_validate_json(store.model_dump_json())` : seul l'instantané est transmis à l'arbitre.
+4. `audit` (SPEC-06), puis `fraud_scorer.score`. Une exception du scorer donne `FraudAssessment(score=0.0)` et une étape `fraud` en `error` ; l'arbitre reçoit alors `needs_human_review` dans `upstream_errors`, qui se retrouve donc dans `decision.error_states`.
+5. `EvidenceStore`, puis **instantané** `EvidenceStore.model_validate_json(store.model_dump_json())` : l'objet retourné par cet appel, et lui seul, est transmis à l'arbitre et à `render_letter`.
 6. `decide(snapshot, upstream_errors, explainer)` où `upstream_errors` = états des erreurs d'ingestion et des spécialistes (sans doublon, ordre d'apparition), puis `render_letter`.
+
+Aucune étape n'appelle de LLM : ni import de `litellm` ou de `vericlaim.llm` (direct ou relatif) dans `vericlaim.orchestrator`, ni appel indirect. Le seul point d'extension textuel est l'`Explainer` optionnel, qui ne choisit ni étape ni décision.
 
 Chaque étape ajoute un `StepTrace` et émet un log JSON sur le logger `vericlaim` (champs `claim_id`, `step`, `duration_ms`, `status`). `process_dataset` charge `<dataset>/policies.json` et `<dataset>/claims.json` (`base_dir` = `<dataset>`). L'index du contrat est fourni au constructeur ; la CLI le construit depuis le premier fichier `<dataset>/contracts/*.md` (ordre alphabétique). Les dossiers sont traités séquentiellement, dans l'ordre du fichier ; un dossier en erreur n'interrompt pas le lot.
 
@@ -89,22 +92,23 @@ Constantes : `SPECIALIST_TIMEOUT_S` (30), `SPECIALIST_RETRIES` (1) dans `vericla
 
 ## 5. Critères d'acceptation
 
-Les tests utilisent `FakeDocumentSpecialist` (module de fixtures partagé `tests/fixtures/stores.py`), qui publie pour toute pièce `text`/`pdf` les quatre preuves SPEC-03 du devis du kit (ids `ev-pdf-<slug>-amount|date|zone|reference`), sans lire de fichier, en attendant T-03.
+Les tests utilisent `FakeDocumentSpecialist` (module de fixtures partagé `tests/fixtures/stores.py`), qui publie pour toute pièce `text`/`pdf` les quatre preuves SPEC-03 du devis du kit (identifiants par rang de SPEC-03 §3 : `ev-pdf-estimate-<suffixe>`, puis `ev-pdf-estimate-<n>-<suffixe>`), sans lire de fichier, en attendant T-03.
 
 | AC | Étant donné | Quand | Alors | REQ |
 |---|---|---|---|---|
 | AC-1 | `data/synthetic-dataset` ; spécialistes form, contract (index du kit), `FakeDocumentSpecialist` | `process_dataset` | 4 `ClaimOutcome` dans l'ordre ; `decision`, `route`, `fraud_risk` et l'inclusion de `required_citations` conformes à `expected-results.json` | REQ-1, REQ-6 |
 | AC-2 | AC-1, CLM-SYN-001 | trace | étapes dans l'ordre `ingest`, `specialist:*` (×3), `consistency`, `fraud`, `arbiter`, `letter`, toutes `ok` ; `attempts == 1` | REQ-1, REQ-5 |
-| AC-3 | trois spécialistes factices qui dorment chacun 0,2 s | `process` | durée totale < 0,5 s | REQ-2 |
-| AC-4 | un spécialiste qui lève au 1ᵉʳ appel puis réussit ; un qui lève toujours ; un qui dépasse `timeout_s=0.05` | `process` (retries=1) | 1ᵉʳ : `ok`, `attempts == 2` ; 2ᵉ et 3ᵉ : trace `extraction_failed`, `attempts == 2`, une `SpecialistError` `extraction_failed` ; une décision est produite, `human_review`, `extraction_failed` ∈ `error_states` | REQ-3, REQ-6 |
+| AC-3 | trois spécialistes factices qui attendent chacun une barrière relâchée seulement quand les trois sont entrés (délai de sécurité 1 s, sinon exception) | `process` | les trois traces `ok` avec `attempts == 1` ; les trois preuves sont dans le store | REQ-2 |
+| AC-4 | les trois spécialistes du kit (cas 001, couvert sans incident) plus : un spécialiste qui lève au 1ᵉʳ appel puis réussit ; un qui lève toujours ; un qui dépasse `timeout_s=0.05` ; arbitre espionné | `process` (retries=1) | 1ᵉʳ : `ok`, `attempts == 2` ; 2ᵉ et 3ᵉ : deux appels chacun, trace `extraction_failed`, `attempts == 2`, une `SpecialistError` `extraction_failed` chacun ; l'arbitre reçoit `extraction_failed` dans `upstream_errors` ; décision `human_review`, `extraction_failed` ∈ `error_states` | REQ-3, REQ-6 |
 | AC-5 | un spécialiste qui retourne `low_quality` | `process` | une seule tentative ; `low_quality` ∈ `error_states` | REQ-3 |
 | AC-6 | deux spécialistes publiant le même `evidence_id` | `process` | le second est écarté, une `SpecialistError` `extraction_failed`, store valide | REQ-1 |
-| AC-7 | arbitre espionné (monkeypatch de `vericlaim.orchestrator.decide`) | `process` CLM-SYN-001 | l'argument reçu est un `EvidenceStore` distinct (`is not`) du store de l'outcome mais égal à lui | REQ-4 |
-| AC-8 | un scorer de fraude qui lève | `process` CLM-SYN-001 | étape `fraud` en `error`, `fraud_score == 0.0`, `human_review` | REQ-3, REQ-6 |
-| AC-9 | un dossier sans `incident` | `process` | outcome produit : `rule == "R0"`, `human_review`, `invalid_input` ∈ `error_states`, citations vides, `store is None`, étapes après `ingest` `skipped` | REQ-6 |
+| AC-7 | arbitre espionné (monkeypatch de `vericlaim.orchestrator.decide`) et `EvidenceStore.model_validate_json` espionné | `process` CLM-SYN-001 | l'objet reçu par l'arbitre **est** celui retourné par `model_validate_json` appelé sur `outcome.store.model_dump_json()` ; il est distinct (`is not`) du store de l'outcome mais égal à lui | REQ-4 |
+| AC-8 | un scorer de fraude qui lève ; arbitre espionné | `process` CLM-SYN-001 | étape `fraud` en `error`, `fraud_score == 0.0`, `human_review` ; `needs_human_review` reçu par l'arbitre et présent dans `decision.error_states` | REQ-3, REQ-6 |
+| AC-9 | un dossier sans `incident` | `process` | outcome produit : `rule == "R0"`, `undetermined`, `human_review`, `invalid_input` ∈ `error_states`, citations vides, `store is None` ; trace exacte `ingest` (`invalid_input`), puis `specialists`, `consistency`, `fraud`, `arbiter`, `letter` en `skipped` | REQ-6 |
 | AC-10 | AC-1 avec `caplog` | logs | chaque étape émet un enregistrement JSON parsable avec `claim_id`, `step`, `duration_ms`, `status` | REQ-5 |
 | AC-11 | `data/synthetic-dataset` copié dans `tmp_path`, `FakeDocumentSpecialist` injecté via `monkeypatch` du défaut | `main(["run", <copie>, "--out", <tmp>/out])` | code 0 ; 4 fichiers `<claim_id>.json` + `summary.json` conformes à AC-1 ; chaque fichier se recharge comme `ClaimOutcome` | REQ-7 |
-| AC-12 | aucun LLM | lecture du module | `vericlaim.orchestrator` n'importe ni `litellm` ni `vericlaim.llm` | REQ-1 |
+| AC-12 | aucun LLM | lecture du module (imports relatifs résolus), puis `process` de CLM-SYN-001 et d'un dossier invalide avec `litellm` et `vericlaim.llm` rendus inimportables | aucun import de `litellm` ni `vericlaim.llm` ; les deux traitements aboutissent avec l'ordre d'étapes d'AC-2 et d'AC-9 | REQ-1 |
+| AC-13 | un lot `claims.json` : deux dossiers sans `claim_id` puis CLM-SYN-001 | `process_dataset`, puis CLI `run` | `claim_id` `SANS-ID-001`, `SANS-ID-002`, `CLM-SYN-001` ; les deux premiers en R0 ; trois fichiers de résultat distincts | REQ-6, REQ-7 |
 
 ## 6. Cas d'erreur et états
 

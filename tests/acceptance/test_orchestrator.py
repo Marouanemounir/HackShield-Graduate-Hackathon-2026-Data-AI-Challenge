@@ -1,13 +1,14 @@
-"""SPEC-09 AC-1..AC-12: deterministic orchestrator and CLI."""
+"""SPEC-09 AC-1..AC-13: deterministic orchestrator and CLI."""
 
 from __future__ import annotations
 
 import ast
 import asyncio
+import importlib.util
 import json
 import logging
 import shutil
-import time
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,7 @@ from vericlaim.cli import main
 from vericlaim.contracts import (
     ClaimContext,
     ConsistencyReport,
+    CoverageDecision,
     ErrorState,
     Evidence,
     EvidenceStore,
@@ -63,14 +65,30 @@ def _ok(agent: str, *evidence_ids: str) -> SpecialistResult:
     )
 
 
-class SleepySpecialist:
-    def __init__(self, name: str, evidence_id: str, delay: float = 0.2) -> None:
+class Rendezvous:
+    """Released only once ``expected`` specialists are inside ``run`` at the same time."""
+
+    def __init__(self, expected: int) -> None:
+        self.expected = expected
+        self.entered = 0
+        self.event = asyncio.Event()
+
+    async def wait(self) -> None:
+        self.entered += 1
+        if self.entered >= self.expected:
+            self.event.set()
+        # Sequential execution never reaches the count: fail after a safety delay.
+        await asyncio.wait_for(self.event.wait(), timeout=1.0)
+
+
+class BarrierSpecialist:
+    def __init__(self, name: str, evidence_id: str, barrier: Rendezvous) -> None:
         self.name = name
         self._id = evidence_id
-        self._delay = delay
+        self._barrier = barrier
 
     async def run(self, ctx: ClaimContext) -> SpecialistResult:
-        await asyncio.sleep(self._delay)
+        await self._barrier.wait()
         return _ok(self.name, self._id)
 
 
@@ -102,8 +120,10 @@ class BrokenSpecialist:
 class HangingSpecialist:
     def __init__(self, name: str) -> None:
         self.name = name
+        self.calls = 0
 
     async def run(self, ctx: ClaimContext) -> SpecialistResult:
+        self.calls += 1
         await asyncio.sleep(5)
         return _ok(self.name)
 
@@ -139,6 +159,22 @@ class DuplicateSpecialist:
 class RaisingScorer:
     def score(self, evidences: Any, consistency: ConsistencyReport) -> FraudAssessment:
         raise RuntimeError("scorer down")
+
+
+def _spy_decide(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, tuple[ErrorState, ...]]]:
+    """Record (store, upstream_errors) of every arbiter call."""
+    calls: list[tuple[Any, tuple[ErrorState, ...]]] = []
+    original = orchestrator.decide
+
+    def spy(store: Any, upstream_errors: Any = (), *args: Any, **kwargs: Any) -> Any:
+        calls.append((store, tuple(upstream_errors)))
+        return original(store, upstream_errors, *args, **kwargs)
+
+    monkeypatch.setattr(orchestrator, "decide", spy)
+    return calls
+
+
+SKIPPED_AFTER_INGEST = ["specialists", "consistency", "fraud", "arbiter", "letter"]
 
 
 def _index() -> ContractIndex:
@@ -193,29 +229,33 @@ async def test_ac2_trace_order_and_status_for_clm_syn_001() -> None:
 
 
 async def test_ac3_specialists_run_in_parallel() -> None:
-    specialists = [
-        SleepySpecialist("s1", "ev-image-par-1"),
-        SleepySpecialist("s2", "ev-image-par-2"),
-        SleepySpecialist("s3", "ev-image-par-3"),
-    ]
-    pipeline = Pipeline(_index(), specialists=specialists)
+    barrier = Rendezvous(3)
+    ids = ["ev-image-par-1", "ev-image-par-2", "ev-image-par-3"]
+    specialists = [BarrierSpecialist(f"s{n}", i, barrier) for n, i in enumerate(ids, start=1)]
+    pipeline = Pipeline(_index(), specialists=specialists, retries=0)
 
-    started = time.perf_counter()
     outcome = await pipeline.process(kit_raw("CLM-SYN-001"), DATASET, _policies())
-    elapsed = time.perf_counter() - started
 
-    assert outcome.claim_id == "CLM-SYN-001"
-    assert elapsed < 0.5, f"specialists look sequential: {elapsed:.2f}s"
+    for n in (1, 2, 3):
+        trace = next(t for t in outcome.trace if t.step == f"specialist:s{n}")
+        assert trace.status == "ok", "specialists did not all run at the same time"
+        assert trace.attempts == 1
+    assert outcome.store is not None
+    assert set(ids) <= {e.evidence_id for e in outcome.store.evidences}
 
 
-async def test_ac4_specialist_retry_then_extraction_failed() -> None:
+async def test_ac4_specialist_retry_then_extraction_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _spy_decide(monkeypatch)
     index = _index()
     flaky = FlakySpecialist("flaky", "ev-image-flaky")
     broken = BrokenSpecialist("broken")
     slow = HangingSpecialist("slow")
+    # The kit specialists alone make CLM-SYN-001 covered: review can only come from failures.
     pipeline = Pipeline(
         index,
-        specialists=[FormSpecialist(), ContractSpecialist(index), flaky, broken, slow],
+        specialists=[*_kit_specialists(index), flaky, broken, slow],
         timeout_s=0.05,
         retries=1,
     )
@@ -229,6 +269,9 @@ async def test_ac4_specialist_retry_then_extraction_failed() -> None:
         assert traces[f"specialist:{name}"].status == "extraction_failed"
         assert traces[f"specialist:{name}"].attempts == 2
     assert broken.calls == 2
+    assert slow.calls == 2
+    assert len(calls) == 1
+    assert ErrorState.EXTRACTION_FAILED in calls[0][1]
     failed = [e for e in outcome.specialist_errors if e.state is ErrorState.EXTRACTION_FAILED]
     assert len(failed) == 2
     assert any("broken" in e.message for e in failed)
@@ -270,25 +313,34 @@ async def test_ac6_duplicate_evidence_id_is_dropped() -> None:
 
 
 async def test_ac7_arbiter_receives_revalidated_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
-    received: list[Any] = []
-    original = orchestrator.decide
+    calls = _spy_decide(monkeypatch)
+    validations: list[tuple[Any, EvidenceStore]] = []
+    original_validate = EvidenceStore.model_validate_json
 
-    def spy(store: Any, *args: Any, **kwargs: Any) -> Any:
-        received.append(store)
-        return original(store, *args, **kwargs)
+    def spy_validate(cls: type[EvidenceStore], json_data: Any, *a: Any, **k: Any) -> Any:
+        result = original_validate(json_data, *a, **k)
+        validations.append((json_data, result))
+        return result
 
-    monkeypatch.setattr(orchestrator, "decide", spy)
+    monkeypatch.setattr(EvidenceStore, "model_validate_json", classmethod(spy_validate))
 
     outcome = await _kit_pipeline().process(kit_raw("CLM-SYN-001"), DATASET, _policies())
 
-    assert len(received) == 1
-    assert isinstance(received[0], EvidenceStore)
+    assert len(calls) == 1
+    received = calls[0][0]
+    assert isinstance(received, EvidenceStore)
     assert outcome.store is not None
-    assert received[0] is not outcome.store
-    assert received[0] == outcome.store
+    source = [data for data, result in validations if result is received]
+    assert len(source) == 1, "the arbiter must receive the object returned by model_validate_json"
+    assert source[0] == outcome.store.model_dump_json()
+    assert received is not outcome.store
+    assert received == outcome.store
 
 
-async def test_ac8_fraud_scorer_failure_degrades_to_human_review() -> None:
+async def test_ac8_fraud_scorer_failure_degrades_to_human_review(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _spy_decide(monkeypatch)
     pipeline = _kit_pipeline(fraud_scorer=RaisingScorer())
 
     outcome = await pipeline.process(kit_raw("CLM-SYN-001"), DATASET, _policies())
@@ -297,6 +349,8 @@ async def test_ac8_fraud_scorer_failure_degrades_to_human_review() -> None:
     assert fraud.status == "error"
     assert outcome.decision.fraud_score == 0.0
     assert outcome.decision.route is Route.HUMAN_REVIEW
+    assert ErrorState.NEEDS_HUMAN_REVIEW in calls[0][1]
+    assert ErrorState.NEEDS_HUMAN_REVIEW in outcome.decision.error_states
 
 
 async def test_ac9_invalid_claim_still_yields_outcome() -> None:
@@ -306,13 +360,15 @@ async def test_ac9_invalid_claim_still_yields_outcome() -> None:
 
     assert outcome.rule == "R0"
     assert outcome.fraud_risk == "unknown"
+    assert outcome.decision.decision is CoverageDecision.UNDETERMINED
     assert outcome.decision.route is Route.HUMAN_REVIEW
     assert ErrorState.INVALID_INPUT in outcome.decision.error_states
     assert outcome.decision.citations == []
     assert outcome.store is None
-    after = [t for t in outcome.trace if t.step != "ingest"]
-    assert after
-    assert all(t.status == "skipped" for t in after)
+    assert [(t.step, t.status) for t in outcome.trace] == [
+        ("ingest", "invalid_input"),
+        *[(step, "skipped") for step in SKIPPED_AFTER_INGEST],
+    ]
 
 
 async def test_ac10_each_step_logs_json(caplog: pytest.LogCaptureFixture) -> None:
@@ -353,16 +409,64 @@ def test_ac11_cli_run_writes_results(tmp_path: Path, monkeypatch: pytest.MonkeyP
         assert set(exp["required_citations"]) <= set(row["citations"])
 
 
-def test_ac12_orchestrator_does_not_import_llm() -> None:
-    source = Path(orchestrator.__file__).read_text(encoding="utf-8")
+def _imported_modules(source: str) -> list[str]:
+    """Absolute names of every import in ``vericlaim.orchestrator``, relative ones resolved."""
     imported: list[str] = []
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             imported += [a.name for a in node.names]
         elif isinstance(node, ast.ImportFrom):
             module = node.module or ""
+            if node.level:
+                module = importlib.util.resolve_name("." * node.level + module, "vericlaim")
             imported.append(module)
             imported += [f"{module}.{a.name}" for a in node.names]
-    for name in imported:
+    return imported
+
+
+def test_ac12_imported_modules_resolves_relative_imports() -> None:
+    assert "vericlaim.llm.completion" in _imported_modules("from .llm import completion")
+    assert "vericlaim.llm" in _imported_modules("from . import llm")
+
+
+async def test_ac12_orchestrator_runs_without_any_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    source = Path(orchestrator.__file__).read_text(encoding="utf-8")
+    for name in _imported_modules(source):
         assert name.split(".")[0] != "litellm", name
         assert name != "vericlaim.llm" and not name.startswith("vericlaim.llm."), name
+
+    # Any attempt to import an LLM client during processing now raises ImportError.
+    monkeypatch.setitem(sys.modules, "litellm", None)
+    monkeypatch.setitem(sys.modules, "vericlaim.llm", None)
+    pipeline = _kit_pipeline()
+    normal = await pipeline.process(kit_raw("CLM-SYN-001"), DATASET, _policies())
+    steps = [t.step for t in normal.trace]
+    assert steps[0] == "ingest"
+    assert steps[4:] == ["consistency", "fraud", "arbiter", "letter"]
+    assert all(t.status == "ok" for t in normal.trace)
+
+    raw = {k: v for k, v in kit_raw("CLM-SYN-001").items() if k != "incident"}
+    degraded = await pipeline.process(raw, DATASET, _policies())
+    assert [t.step for t in degraded.trace] == ["ingest", *SKIPPED_AFTER_INGEST]
+
+
+def test_ac13_claims_without_id_get_unique_fallback_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dataset = _copy_dataset(tmp_path)
+    valid = kit_raw("CLM-SYN-001")
+    no_id = {k: v for k, v in valid.items() if k != "claim_id"}
+    (dataset / "claims.json").write_text(
+        json.dumps([no_id, {**no_id, "claim_id": ""}, valid]), encoding="utf-8"
+    )
+
+    outcomes = asyncio.run(_kit_pipeline().process_dataset(dataset))
+    assert [o.claim_id for o in outcomes] == ["SANS-ID-001", "SANS-ID-002", "CLM-SYN-001"]
+    assert [o.rule for o in outcomes[:2]] == ["R0", "R0"]
+    assert outcomes[2].rule != "R0"
+
+    monkeypatch.setattr(orchestrator, "DocumentSpecialist", FakeDocumentSpecialist, raising=False)
+    out = tmp_path / "out"
+    assert main(["run", str(dataset), "--out", str(out)]) == 0
+    for claim_id in ("SANS-ID-001", "SANS-ID-002", "CLM-SYN-001"):
+        assert (out / f"{claim_id}.json").is_file()

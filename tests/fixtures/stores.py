@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import time
 from pathlib import Path
 from typing import Any
@@ -45,14 +44,15 @@ KIT_ESTIMATE: dict[str, tuple[str, Any, int]] = {
 }
 
 
-def slug(path: str) -> str:
-    stem = Path(path).stem.lower()
-    return re.sub(r"[^a-z0-9]+", "-", stem).strip("-")
+def estimate_id(rank: int, suffix: str) -> str:
+    """SPEC-03 §3 id: ``ev-pdf-estimate-<suffix>`` for rank 1, ``ev-pdf-estimate-<n>-<suffix>``."""
+    return f"ev-pdf-estimate-{suffix}" if rank == 1 else f"ev-pdf-estimate-{rank}-{suffix}"
 
 
-def estimate_evidences(path: str, **overrides: Any) -> list[Evidence]:
-    """The four SPEC-03 evidences of the kit estimate for attachment ``path``.
+def estimate_evidences(path: str, rank: int = 1, **overrides: Any) -> list[Evidence]:
+    """The four SPEC-03 evidences of the kit estimate for attachment ``path`` at ``rank``.
 
+    ``rank`` is the 1-based position of the attachment among ``text``/``pdf`` attachments.
     ``overrides`` replaces a normalised value by field key (``amount_eur=9800``...).
     """
     out: list[Evidence] = []
@@ -60,7 +60,7 @@ def estimate_evidences(path: str, **overrides: Any) -> list[Evidence]:
         value = overrides.get(key, value)
         out.append(
             Evidence(
-                evidence_id=f"ev-pdf-{slug(path)}-{suffix}",
+                evidence_id=estimate_id(rank, suffix),
                 source_type=SourceType.PDF,
                 source_ref=f"{path}#L{line}",
                 claim=f"Le devis indique {key} = {value}.",
@@ -72,7 +72,7 @@ def estimate_evidences(path: str, **overrides: Any) -> list[Evidence]:
 
 
 class FakeDocumentSpecialist:
-    """Stand-in for T-03 (SPEC-03 output shape) that never opens a file."""
+    """Stand-in for T-03 (SPEC-03 output shape and id scheme) that never opens a file."""
 
     name = "document"
 
@@ -92,7 +92,9 @@ class FakeDocumentSpecialist:
                 ],
                 duration_ms=(time.perf_counter() - started) * 1000,
             )
-        evidences = [ev for path in docs for ev in estimate_evidences(path)]
+        evidences = [
+            ev for rank, path in enumerate(docs, start=1) for ev in estimate_evidences(path, rank)
+        ]
         return SpecialistResult(
             agent=self.name,
             status=SpecialistStatus.OK,
@@ -118,7 +120,7 @@ def _issue(code: str, ids: list[str], message: str) -> str:
 
 #: Consistency reports per SPEC-06 for the kit cases (hand-written, independent of T-06).
 def kit_consistency(claim_id: str) -> ConsistencyReport:
-    est = "ev-pdf-repair-estimate"
+    est = "ev-pdf-estimate"
     if claim_id == "CLM-SYN-003":
         return ConsistencyReport(
             status=ConsistencyStatus.INCONSISTENT,
