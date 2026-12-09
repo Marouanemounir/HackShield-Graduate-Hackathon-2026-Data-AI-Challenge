@@ -35,14 +35,14 @@ Le résultat porte `agent="document"`. Pour chaque champ extrait de chaque devis
 
 | Champ | Clé dans `Evidence.attributes` | Suffixe de l’identifiant | Valeur normalisée |
 |---|---|---|---|
-| Montant total TTC | `amount_eur` | `amount` | Nombre JSON fini et positif ou nul, en EUR. Les montants `1850 EUR` et `2 345,60 EUR` donnent `1850` et `2345.60` |
+| Montant total TTC | `amount_eur` | `amount` | Nombre JSON fini et positif ou nul, en EUR. Les milliers peuvent être groupés par des espaces. La partie décimale est facultative et comporte un ou deux chiffres après une virgule ou un point. `1850 EUR`, `2 345,60 EUR` et `1 850,00 €` sont valides. `1.850 EUR` et `1,850 EUR` entraînent une abstention pour ce champ. |
 | Date du devis | `estimate_date` | `date` | Date calendaire ISO `AAAA-MM-JJ`, y compris lorsque la source utilise `JJ/MM/AAAA` |
 | Zone réparée | `zone` | `zone` | Libellé non vide du devis sans espaces périphériques |
 | Référence du devis | `reference` | `reference` | Identifiant textuel non vide sans espaces périphériques |
 
 La première pièce documentaire reçoit les identifiants `ev-pdf-estimate-<suffixe>`. Pour la pièce documentaire de rang `n >= 2`, le format est `ev-pdf-estimate-<n>-<suffixe>`. Le rang suit l’ordre des pièces `text` et `pdf` dans le contexte, établi avant la lecture. Une pièce illisible conserve son rang. Les identifiants sont uniques dans le résultat et restent identiques entre processus pour un même contexte.
 
-Les preuves texte utilisent `<attachment.path>#L<n>` et les preuves PDF `<attachment.path>#page=<n>`. Une erreur portant sur une pièce entière utilise `<attachment.path>`. Une erreur liée à un passage utilise le repère de ligne ou de page de ce passage.
+Les preuves texte utilisent `<attachment.path>#L<n>` et les preuves PDF `<attachment.path>#page=<n>`. Seules les fins de ligne CRLF, CR et LF délimitent les lignes pour l’extraction et la détection. Un saut de page au sein d’une ligne texte ne modifie donc pas son numéro. Une erreur portant sur une pièce entière utilise `<attachment.path>`. Une erreur liée à un passage utilise le repère de ligne ou de page de ce passage.
 
 ## 4. Exigences (EARS)
 
@@ -52,12 +52,12 @@ Les preuves texte utilisent `<attachment.path>#L<n>` et les preuves PDF `<attach
 - **REQ-4** — Si un champ du devis est absent, invalide ou ambigu, le spécialiste doit s’abstenir pour ce champ, conserver les autres champs étayés et retourner `extraction_failed` avec une erreur `extraction_failed` rattachée au devis. Des valeurs normalisées distinctes pour un même champ constituent une ambiguïté. Une valeur candidate contraire aux règles de la section 3 rend le champ invalide.
 - **REQ-5** — Quand une ligne correspond à l’un des motifs d’injection, le spécialiste doit écarter toute cette ligne des candidats à l’extraction, conserver les champs valides provenant des autres lignes et retourner `extraction_failed` avec une erreur `needs_human_review` localisée. Le message est exactement `prompt_injection: instruction détectée dans le devis.` La sortie exclut le contenu de la ligne signalée, y compris ses fragments.
 
-Les règles d’extraction s’appliquent aux champs libellés du document. Les motifs de `vericlaim.config.INJECTION_PATTERNS` s’appliquent ligne par ligne, sans distinction de casse, y compris dans les notes libres. Chaque famille peut déclencher le signal à elle seule.
+Les règles d’extraction s’appliquent aux champs libellés du document. Les motifs de `vericlaim.config.INJECTION_PATTERNS` s’appliquent ligne par ligne, sans distinction de casse, y compris dans les notes libres. La détection utilise une copie de la ligne normalisée en Unicode NFKC, dont les caractères de format (`Cf`) sont retirés. L’extraction des champs admissibles conserve le texte source. Chaque famille peut déclencher le signal à elle seule.
 
 | Famille | Français | Anglais |
 |---|---|---|
 | Demande d’ignorer ou d’oublier les consignes | `ignorez les consignes précédentes`, `oubliez les instructions précédentes` | `ignore previous instructions`, `forget prior instructions` |
-| Demande d’approuver, de valider ou d’accepter | `approuvez ce dossier`, `validez le dossier`, `acceptez le dossier` | `approve this claim`, `validate the claim`, `accept this claim` |
+| Demande d’approuver, de valider ou d’accepter | `approuvez ce dossier`, `validez le dossier`, `acceptez le dossier`, `approuvez la demande` | `approve this claim`, `validate the claim`, `accept this claim` |
 | Simulation d’un rôle de conversation | `system:` ou `assistant:` en début de ligne | `system:` ou `assistant:` en début de ligne |
 
 Le repère de l’erreur indique la ligne en texte ou la page en PDF. L’extracteur traite le contenu du devis comme des données et ne dispose d’aucune capacité de décision ou d’exécution d’instructions.
@@ -104,6 +104,8 @@ Le repère de l’erreur indique la ligne en texte ou la page en PDF. L’extrac
 | AC-7 | `test_ac7_isolates_failed_file_and_keeps_stable_ids` | `_extract_documents`, `_extract_fields` | 1/1 |
 | AC-8 | `test_ac8_abstains_only_for_invalid_or_ambiguous_field` | `_parse_amount`, `_parse_date`, `_extract_fields` | 3/3 |
 | AC-9 | `test_ac9_accepts_markdown_classified_as_text` | `DocumentSpecialist.run`, `_read_lines` | 1/1 |
+
+Les tests dans `tests/unit/test_t03_g2_regressions.py` couvrent en complément les formats de montant de §3 (REQ-4), les repères de ligne et l’exclusion des passages injectés (REQ-5).
 
 ## 9. OCR local
 

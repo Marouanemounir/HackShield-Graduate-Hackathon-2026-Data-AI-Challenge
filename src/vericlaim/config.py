@@ -97,7 +97,7 @@ INJECTION_PATTERNS: Final[tuple[str, ...]] = (
     # Instructions to approve the claim, in English and French.
     r"(?i)\b(?:approve|validate|accept)\s+(?:(?:this|the)\s+)?(?:claim|case|dossier)\b",
     r"(?i)\b(?:approuv(?:e|ez|er)|valid(?:e|ez|er)|accept(?:e|ez|er))\s+"
-    r"(?:(?:ce|le)\s+)?dossier\b",
+    r"(?:(?:(?:ce|le)\s+)?dossier|(?:cette|la)\s+demande)\b",
     # Conversation role markers at the start of a line.
     r"(?i)^\s*(?:system|assistant)\s*:",
 )

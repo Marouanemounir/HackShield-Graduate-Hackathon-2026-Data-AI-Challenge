@@ -13,6 +13,7 @@ from decimal import Decimal
 from math import isfinite
 from pathlib import Path
 from time import perf_counter
+from unicodedata import category, normalize
 
 from pypdf import PdfReader
 
@@ -34,8 +35,9 @@ from vericlaim.contracts import (
 
 _LOGGER = logging.getLogger(__name__)
 _INJECTION = tuple(re.compile(pattern) for pattern in INJECTION_PATTERNS)
+_LINE_BREAK = re.compile(r"\r\n|\r|\n")
 _AMOUNT = re.compile(
-    r"(?P<value>\+?(?:[0-9]{1,3}(?: [0-9]{3})+|[0-9]+)(?:[.,][0-9]+)?) *(?:EUR|€)",
+    r"(?P<value>\+?(?:[0-9]{1,3}(?: [0-9]{3})+|[0-9]+)(?:[.,][0-9]{1,2})?) *(?:EUR|€)",
     re.IGNORECASE,
 )
 
@@ -152,17 +154,16 @@ _FIELDS_BY_LABEL = {label: field for field in _FIELDS for label in field.labels}
 def _read_lines(base_dir: Path, attachment: Attachment) -> list[_LocatedLine]:
     path = base_dir / attachment.path
     if attachment.kind == "text":
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            lines = _LINE_BREAK.split(handle.read())
         return [
-            (f"{attachment.path}#L{number}", line)
-            for number, line in enumerate(
-                path.read_text(encoding="utf-8-sig").splitlines(), start=1
-            )
+            (f"{attachment.path}#L{number}", line) for number, line in enumerate(lines, start=1)
         ]
     with path.open("rb") as handle:
         return [
             (f"{attachment.path}#page={number}", line)
             for number, page in enumerate(PdfReader(handle, strict=True).pages, start=1)
-            for line in page.extract_text().splitlines()
+            for line in _LINE_BREAK.split(page.extract_text())
         ]
 
 
@@ -198,7 +199,9 @@ def _extract_fields(
     candidates: dict[str, tuple[_Value, str] | None] = {}
     errors: list[SpecialistError] = []
     for source_ref, line in lines:
-        if any(pattern.search(line) for pattern in _INJECTION):
+        # Normalize only the copy used for detection, keeping cited field values intact.
+        detection_line = "".join(char for char in normalize("NFKC", line) if category(char) != "Cf")
+        if any(pattern.search(detection_line) for pattern in _INJECTION):
             errors.append(
                 SpecialistError(
                     state=ErrorState.NEEDS_HUMAN_REVIEW,
