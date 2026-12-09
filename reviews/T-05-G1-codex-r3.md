@@ -26,3 +26,6 @@ Les commandes `uv` ont utilisé le cache demandé. `git diff --check` passe et `
 Tour 3 (dernier tour) : constats acceptés et corrigés directement par l'auteur (spec puis tests). Tests RED sans erreur de collecte, et satisfaisables hors dépôt (implémentation de référence 97/97).
 - AC-8, correction du constat : C-03 n'est pas retrouvée par q1 (top-2 de q1 : C-05, C-04). Ses rangs sont 2, 1, 2 sur q0, q2, q3. Le test vérifie `queries == [0, 2, 3]` et `best_rank == 1`, ce qui détecte toujours la régression « dernier rang » (dernier rang 2 ≠ meilleur 1).
 - AC-15 : vecteurs non normalisés (cosinus requis). AC-17 : constructeur direct. AC-18 : compteur d'appels de l'encodeur figé après la panne.
+
+## Décision humaine (Marouane, 2026-12-09)
+G1 close après le 3ᵉ tour : tous les constats sont corrigés ou réfutés par écrit, aucun BLOQUANT contesté. **Tests gelés** à partir de ce commit.

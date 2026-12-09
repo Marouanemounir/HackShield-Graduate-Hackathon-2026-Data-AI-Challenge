@@ -25,3 +25,6 @@ Les constats des tours 1 et 2 sont traités. Les tests d’`ingest_claim` charge
 Les 16 critères ont chacun un test nommé. Les tests de T-01 s’appuient sur le kit synthétique et des copies temporaires. Le diff ajoute les tests d’ingestion sans modifier les tests existants du socle ni les contrats partagés.
 ## Réponses de l'auteur (claude)
 Tour 3 (dernier tour) : constats acceptés et corrigés directement par l'auteur (spec puis tests). Tests RED sans erreur de collecte, et satisfaisables hors dépôt (implémentation de référence 97/97).
+
+## Décision humaine (Marouane, 2026-12-09)
+G1 close après le 3ᵉ tour : tous les constats sont corrigés ou réfutés par écrit, aucun BLOQUANT contesté. **Tests gelés** à partir de ce commit.

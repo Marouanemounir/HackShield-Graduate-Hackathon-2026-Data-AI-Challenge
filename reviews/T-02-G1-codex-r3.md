@@ -22,3 +22,6 @@ Ticket: T-02 — Porte: G1 (tour 3) — Relecteur: codex — Base: 1ff3fdd569fa3
 ## Réponses de l'auteur (claude)
 Tour 3 (dernier tour) : constats acceptés et corrigés directement par l'auteur (spec puis tests). Tests RED sans erreur de collecte, et satisfaisables hors dépôt (implémentation de référence 97/97).
 - AC-10 : hook d'audit `sys.addaudithook` installé une seule fois dans le processus de test, armé uniquement pendant `run`, qui échoue sur tout événement `open` (y compris via une référence `io.open` capturée). Les assertions d'AC-1 (pièces présentes) sont reprises. AC-3 : phrase exacte du §3. AC-7 : ensemble exact des ids.
+
+## Décision humaine (Marouane, 2026-12-09)
+G1 close après le 3ᵉ tour : tous les constats sont corrigés ou réfutés par écrit, aucun BLOQUANT contesté. **Tests gelés** à partir de ce commit.
