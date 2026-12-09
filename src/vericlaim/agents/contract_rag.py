@@ -41,8 +41,12 @@ logger = logging.getLogger(__name__)
 Polarity = Literal["inclusion", "exclusion", "procedure"]
 RetrievalMode = Literal["hybrid", "bm25"]
 
-_CLAUSE_HEADER = re.compile(r"^## Clause (C-\d{2})\s*-\s*(.+?)\s*$", re.MULTILINE)
-_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})", re.MULTILINE)
+# Matched against one line (without its line ending) at a time.
+_CLAUSE_HEADER = re.compile(r"## Clause (C-\d{2})[ \t]*-[ \t]*(.+?)[ \t]*")
+_FENCE_OPEN = re.compile(r" {0,3}(`{3,}|~{3,})")
+_FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")  # CommonMark: nothing after it
+# One source line: content then LF, CRLF or a lone CR (CommonMark line endings).
+_LINE = re.compile(r"([^\r\n]*)(\r\n|\r|\n|$)")
 _TOKEN = re.compile(r"[a-z0-9]+")
 
 #: Fixed queries issued for every claim, after the incident query (SPEC-05 §3).
@@ -83,42 +87,44 @@ def tokenize(text: str) -> list[str]:
     return [t for t in _TOKEN.findall(text.lower()) if t not in STOP_WORDS]
 
 
-def _fenced_spans(markdown: str) -> list[tuple[int, int]]:
-    """Offsets of fenced code blocks (an unclosed fence runs to the end of the text)."""
-    spans: list[tuple[int, int]] = []
-    opener: re.Match[str] | None = None
-    for fence in _FENCE.finditer(markdown):
-        if opener is None:
-            opener = fence
-        elif fence.group(1)[0] == opener.group(1)[0] and len(fence.group(1)) >= len(
-            opener.group(1)
-        ):
-            spans.append((opener.start(), fence.end()))
-            opener = None
-    if opener is not None:
-        spans.append((opener.start(), len(markdown)))
-    return spans
+def _clause_headers(markdown: str) -> list[tuple[int, int, str, str]]:
+    """(line start, body start, clause id, title) of each heading outside code blocks."""
+    headers: list[tuple[int, int, str, str]] = []
+    fence: str | None = None  # opening marker of the current fenced block
+    for line in _LINE.finditer(markdown):
+        if line.start() == len(markdown) and not line.group(0):
+            break
+        content = line.group(1)
+        if fence is not None:
+            close = _FENCE_CLOSE.fullmatch(content)
+            if close and close.group(1)[0] == fence[0] and len(close.group(1)) >= len(fence):
+                fence = None
+            continue
+        opening = _FENCE_OPEN.match(content)
+        if opening:
+            fence = opening.group(1)
+            continue
+        header = _CLAUSE_HEADER.fullmatch(content)
+        if header:
+            headers.append((line.start(), line.end(), header.group(1), header.group(2)))
+    return headers
 
 
 def parse_clauses(markdown: str) -> tuple[Clause, ...]:
     """Split on ``## Clause C-xx - title`` headings, ignoring look-alikes in code blocks.
 
-    Line endings are kept as in the source; only leading/trailing whitespace is stripped.
+    Line endings (LF, CRLF, CR) are kept as in the source; only the leading and trailing
+    whitespace of each clause body is stripped.
     """
-    spans = _fenced_spans(markdown)
-    headers = [
-        m
-        for m in _CLAUSE_HEADER.finditer(markdown)
-        if not any(start <= m.start() < end for start, end in spans)
-    ]
+    headers = _clause_headers(markdown)
     clauses: list[Clause] = []
-    for i, match in enumerate(headers):
-        end = headers[i + 1].start() if i + 1 < len(headers) else len(markdown)
-        text = markdown[match.end() : end].strip()
+    for i, (_, body_start, clause_id, title) in enumerate(headers):
+        end = headers[i + 1][0] if i + 1 < len(headers) else len(markdown)
+        text = markdown[body_start:end].strip()
         clauses.append(
             Clause(
-                clause_id=match.group(1),
-                title=match.group(2),
+                clause_id=clause_id,
+                title=title,
                 text=text,
                 polarity=classify_polarity(text),
             )

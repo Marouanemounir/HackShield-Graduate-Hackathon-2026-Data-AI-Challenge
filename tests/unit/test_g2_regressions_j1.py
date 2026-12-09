@@ -129,8 +129,55 @@ async def test_t05_mid_claim_encoder_failure_recomputes_in_bm25() -> None:
     ]
 
 
-@pytest.mark.parametrize("name", ["CONTRACT_SEARCH_K", "CONTRACT_TOP_K_PER_QUERY"])
-def test_t05_retrieval_limits_live_in_config(name: str) -> None:
+# --- G2 round 2 ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("marker", ["~~~", "```"])
+def test_t05_fence_line_with_info_text_does_not_close_block(marker: str) -> None:
+    md = (
+        f"## Clause C-01 - Scope\nDamage is covered.\n{marker}text\n{marker}example\n"
+        f"## Clause C-09 - Fake\n{marker}\nEnd of C-01.\n\n## Clause C-02 - Next\nC-02 body.\n"
+    )
+    clauses = {c.clause_id: c for c in parse_clauses(md)}
+    assert sorted(clauses) == ["C-01", "C-02"]
+    assert clauses["C-01"].text == (
+        f"Damage is covered.\n{marker}text\n{marker}example\n## Clause C-09 - Fake\n{marker}\n"
+        "End of C-01."
+    )
+    assert clauses["C-02"].text == "C-02 body."
+
+
+def test_t05_lone_cr_line_endings(tmp_path: Path) -> None:
+    path = tmp_path / "cr.md"
+    path.write_bytes(b"## Clause C-01 - One\rBody one\rmore.\r## Clause C-02 - Two\rBody two.\r")
+    clauses = ContractIndex.from_markdown(path).clauses
+    assert [(c.clause_id, c.title, c.text) for c in clauses] == [
+        ("C-01", "One", "Body one\rmore."),
+        ("C-02", "Two", "Body two."),
+    ]
+
+
+def test_t05_retrieval_limits_come_from_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    import inspect
+
     import vericlaim.config as config
 
-    assert isinstance(getattr(config, name), int)
+    search_k = inspect.signature(ContractIndex.search).parameters["k"].default
+    assert search_k == config.CONTRACT_SEARCH_K
+    index = ContractIndex.from_markdown(CONTRACT)
+    assert ContractSpecialist(index).k == config.CONTRACT_TOP_K_PER_QUERY
+    assert len(index.search("collision damage covered")) == config.CONTRACT_SEARCH_K
+
+
+def test_t01_t02_repair_document_rule_comes_from_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    import vericlaim.agents.form as form_module
+    import vericlaim.ingest as ingest_module
+
+    raw = _claims()[0]  # image + repair-estimate.txt (kind "text")
+    monkeypatch.setattr(ingest_module, "REPAIR_DOCUMENT_KINDS", frozenset({"pdf"}))
+    monkeypatch.setattr(form_module, "REPAIR_DOCUMENT_KINDS", frozenset({"pdf"}))
+    result = ingest_claim(raw, base_dir=DATASET, policies=_policies())
+    assert result.missing_documents == ["repair_document"]
+    assert result.context is not None
+    ev = {e.evidence_id: e for e in form_module._form_evidences(result.context)}
+    assert ev["ev-form-attachments"].attributes["has_repair_document"] is False
