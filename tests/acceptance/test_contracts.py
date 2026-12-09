@@ -125,12 +125,24 @@ def test_ac6_sample_store_roundtrips_and_validates_schema(repo_root: Path) -> No
     store = EvidenceStore.model_validate(original)
     dumped = store.model_dump(mode="json")
     jsonschema.validate(dumped, schema)
-    assert dumped["claim_id"] == original["claim_id"]
-    assert [e["evidence_id"] for e in dumped["evidences"]] == [
-        e["evidence_id"] for e in original["evidences"]
-    ]
-    assert dumped["fraud"]["score"] == original["fraud"]["score"]
-    assert dumped["consistency"]["status"] == original["consistency"]["status"]
+    # « Sans perte » (revue G1 Codex) : chaque champ et chaque valeur de l'original se
+    # retrouvent à l'identique ; seuls des champs par défaut peuvent être ajoutés.
+    _assert_contained(original, dumped)
+    assert EvidenceStore.model_validate(dumped) == store
+
+
+def _assert_contained(expected: Any, actual: Any, path: str = "$") -> None:
+    if isinstance(expected, dict):
+        assert isinstance(actual, dict), path
+        for key, value in expected.items():
+            assert key in actual, f"{path}.{key} perdu"
+            _assert_contained(value, actual[key], f"{path}.{key}")
+    elif isinstance(expected, list):
+        assert isinstance(actual, list) and len(actual) == len(expected), path
+        for i, (e, a) in enumerate(zip(expected, actual, strict=True)):
+            _assert_contained(e, a, f"{path}[{i}]")
+    else:
+        assert actual == expected, f"{path}: {actual!r} != {expected!r}"
 
 
 def test_ac7_decision_accepts_results_expectations_example() -> None:
@@ -149,7 +161,9 @@ def test_ac7_decision_accepts_results_expectations_example() -> None:
         pytest.param(
             {"route": "automatic", "needs_human_review": True}, id="automatic_avec_flag"
         ),
-        pytest.param({"decision": "covered", "eligible_amount_eur": None}, id="covered_sans_montant"),
+        pytest.param(
+            {"decision": "covered", "eligible_amount_eur": None}, id="covered_sans_montant"
+        ),
         pytest.param({"eligible_amount_eur": -1}, id="montant_negatif"),
         pytest.param({"fraud_score": 1.5}, id="fraud_score_sup_1"),
         pytest.param({"confidence": -0.2}, id="confiance_neg"),
