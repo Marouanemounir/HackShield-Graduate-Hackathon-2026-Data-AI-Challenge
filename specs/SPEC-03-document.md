@@ -93,18 +93,18 @@ Le repère de l’erreur indique la ligne en texte ou la page en PDF. L’extrac
 
 ## 8. Matrice de traçabilité
 
-| AC | Test dans `tests/acceptance/test_document.py` | Fichier de code |
-|---|---|---|
-| AC-1 | `test_ac1_kit_text_estimates` | `src/vericlaim/agents/document.py` |
-| AC-2 | `test_ac2_clm002_missing_estimate` | idem |
-| AC-3 | `test_ac3_unreadable_estimate` | idem |
-| AC-4 | `test_ac4_extracts_real_pdf` | idem |
-| AC-5 | `test_ac5_flags_injection_and_preserves_legitimate_fields` | idem |
-| AC-6 | `test_ac6_preserves_only_the_supported_field` | idem |
-| AC-7 | `test_ac7_isolates_failed_file_and_keeps_stable_ids` | idem |
-| AC-8 | `test_ac8_abstains_only_for_invalid_or_ambiguous_field` | idem |
-| AC-9 | `test_ac9_accepts_markdown_classified_as_text` | idem |
+| AC | Test dans `tests/acceptance/test_document.py` | Point de vérification dans `src/vericlaim/agents/document.py` | Résultat |
+|---|---|---|---|
+| AC-1 | `test_ac1_kit_text_estimates` | `_read_lines`, `_extract_fields` | 3/3 |
+| AC-2 | `test_ac2_clm002_missing_estimate` | `DocumentSpecialist.run` | 1/1 |
+| AC-3 | `test_ac3_unreadable_estimate` | `_read_lines`, `_extract_documents` | 3/3 |
+| AC-4 | `test_ac4_extracts_real_pdf` | `_read_lines`, `_parse_amount`, `_parse_date` | 1/1 |
+| AC-5 | `test_ac5_flags_injection_and_preserves_legitimate_fields` | `_extract_fields`, avec `INJECTION_PATTERNS` de `vericlaim.config` | 9/9 |
+| AC-6 | `test_ac6_preserves_only_the_supported_field` | `_extract_fields` | 1/1 |
+| AC-7 | `test_ac7_isolates_failed_file_and_keeps_stable_ids` | `_extract_documents`, `_extract_fields` | 1/1 |
+| AC-8 | `test_ac8_abstains_only_for_invalid_or_ambiguous_field` | `_parse_amount`, `_parse_date`, `_extract_fields` | 3/3 |
+| AC-9 | `test_ac9_accepts_markdown_classified_as_text` | `DocumentSpecialist.run`, `_read_lines` | 1/1 |
 
-## 9. Questions ouvertes
+## 9. OCR local
 
-La disponibilité d’un OCR local sera vérifiée en GREEN. Le repli spécifié fonctionne en son absence.
+L’environnement de vérification ne dispose d’aucun moteur OCR local. Le spécialiste lit la couche texte avec `pypdf` et retourne `extraction_failed` pour un PDF sans texte exploitable. AC-3 vérifie ce repli.

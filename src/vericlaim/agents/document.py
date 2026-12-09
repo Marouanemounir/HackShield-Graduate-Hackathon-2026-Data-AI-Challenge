@@ -113,7 +113,7 @@ class _Field:
     suffix: str
     labels: tuple[str, ...]
     parse: Callable[[str], _Value | None]
-    claim: str
+    claim_template: str
 
 
 _FIELDS = (
@@ -194,7 +194,8 @@ def _extract_documents(
 def _extract_fields(
     lines: list[_LocatedLine], path: str, prefix: str
 ) -> tuple[list[Evidence], list[SpecialistError]]:
-    candidates: dict[str, dict[_Value | None, str]] = {}
+    # Retain the first citation for equal values. None marks an invalid or conflicting field.
+    candidates: dict[str, tuple[_Value, str] | None] = {}
     errors: list[SpecialistError] = []
     for source_ref, line in lines:
         if any(pattern.search(line) for pattern in _INJECTION):
@@ -211,23 +212,25 @@ def _extract_fields(
         field = _FIELDS_BY_LABEL.get(" ".join(label.casefold().split()))
         if field is not None and separator:
             value = field.parse(raw.strip())
-            candidates.setdefault(field.key, {}).setdefault(value, source_ref)
+            candidate = (value, source_ref) if value is not None else None
+            first = candidates.setdefault(field.key, candidate)
+            if first is not None and first[0] != value:
+                candidates[field.key] = None
 
     evidences: list[Evidence] = []
     unresolved: list[str] = []
     for field in _FIELDS:
-        values = candidates.get(field.key, {})
-        if len(values) != 1 or None in values:
+        candidate = candidates.get(field.key)
+        if candidate is None:
             unresolved.append(field.key)
             continue
-        value, source_ref = next(iter(values.items()))
-        assert value is not None
+        value, source_ref = candidate
         evidences.append(
             Evidence(
                 evidence_id=f"{prefix}-{field.suffix}",
                 source_type=SourceType.PDF,
                 source_ref=source_ref,
-                claim=field.claim.format(value=value),
+                claim=field.claim_template.format(value=value),
                 confidence=DOCUMENT_FIELD_CONFIDENCE,
                 attributes={field.key: float(value) if isinstance(value, Decimal) else value},
             )
