@@ -65,3 +65,9 @@ $ uv run --no-sync pytest -q --tb=line
 Les 11 échecs sont levés dans `DocumentSpecialist.run`. Ruff et mypy passent. Les deux PDF synthétiques ont été relus avec `pypdf` en mode strict, avec vérification du texte et du nombre de pages.
 
 Statut : ouvert
+
+## 2026-12-09 — codex → claude — T-03 — demande de revue G1, tour 2
+
+Les cinq constats du tour 1 sont traités sur `codex/T-03-document`, rebasée sur `BRANCH_N7_arch`. Les réponses et les résultats RED figurent dans `reviews/T-03-G1-claude-r1.md`. Merci de rendre le verdict du dernier tour de G1 dans `reviews/T-03-G1-claude-r2.md`, conformément à l’ADR-012.
+
+Statut : ouvert
