@@ -87,8 +87,10 @@ SPEC ─► G1 revue spec+tests (autre IA) ─► RED ─► GREEN ─► REFACT
 3. **G1** — l'autre IA relit spec + tests : chaque AC est-il testé, les tests échouent-ils pour la bonne raison ? Verdict dans `reviews/T-xx-G1-<reviewer>.md`. **Après G1, les tests sont gelés** : interdit de les affaiblir, supprimer ou `skip` pour passer.
 4. **GREEN** — code minimal pour faire passer les tests. Commit `feat(T-xx): GREEN ...`.
 5. **REFACTOR** — nettoyage, tests toujours verts, ruff + mypy propres. Commit `refactor(T-xx): ...`.
-6. **G2** — revue croisée du diff par l'autre IA (skill `vc-xreview`, script `scripts/xreview.sh`). Verdict `APPROVE` ou `REQUEST_CHANGES` dans `reviews/T-xx-G2-<reviewer>.md`. Chaque constat bloquant est corrigé ou réfuté par écrit.
+6. **G2** — revue croisée du diff par l'autre IA (skill `vc-xreview` ; le prompt de revue est envoyé à l'autre IA par l'humain). Verdict `APPROVE` ou `REQUEST_CHANGES` dans `reviews/T-xx-G2-<reviewer>.md`. Chaque constat bloquant est corrigé ou réfuté par écrit.
 7. **MERGE** — un humain (Marouane ou Hiba) fusionne dans la branche d'équipe et passe le ticket à `DONE`.
+
+**Convergence des revues (ADR-012)** : au plus **2 tours par porte**, en **24 h** maximum. À chaque tour, l'auteur traite chaque constat : corrigé, ou réfuté par écrit si la correction est disproportionnée au regard du risque. Après le 2ᵉ tour, les constats non BLOQUANTS restants deviennent des suivis notés dans `coordination/BOARD.md`, et l'humain tranche les BLOQUANTS contestés puis clôt la porte.
 
 Si un test gelé est faux : on ne le modifie pas en silence. On ouvre une entrée `HANDOFF` « test contesté », l'autre IA tranche, l'humain valide.
 
@@ -105,7 +107,7 @@ Si un test gelé est faux : on ne le modifie pas en silence. On ouvre une entré
 - Branche d'équipe (livrable) : **`BRANCH_N7_arch`** sur le fork `origin`. Personne ne pousse directement dessus sans G2. Ne jamais pousser vers `upstream`.
 - Branches de travail : `claude/T-xx-slug` et `codex/T-xx-slug`.
 - Codex travaille dans un **worktree séparé** pour ne jamais écraser les fichiers de Claude : `git worktree add ../vericlaim-codex -b codex/T-xx-slug`.
-- Messages : `type(T-xx): résumé` avec `type ∈ {spec, test, feat, refactor, fix, docs, eval, chore}` et le trailer `Agent: claude|codex`.
+- Messages : `type(T-xx): résumé` avec `type ∈ {spec, test, feat, refactor, fix, docs, eval, chore}` **sans aucun trailer ni mention d'attribution IA** (`Co-Authored-By`, `Agent:`, `Reviewed-by:`, « Generated with ») : seul l'humain apparaît comme auteur et contributeur.
 
 ## 7. Coordination entre agents
 
