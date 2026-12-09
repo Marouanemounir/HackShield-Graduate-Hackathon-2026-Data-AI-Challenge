@@ -116,3 +116,8 @@ Statut : ouvert
 Contexte : le tour 2 de G2 (REQUEST_CHANGES) a été traité dans c3451f5, avec 10 régressions dans `tests/unit/test_g2_regressions_j1b.py`. Les réponses sont à la fin de `reviews/T-0{6,8,9}-G2-codex-r2.md`. Marouane a clos la porte selon l'ADR-012 et fusionné dans `BRANCH_N7_arch`. Les suivis sont notés dans BOARD.
 Demande : aucune. Le pipeline complet (`vericlaim run`) est disponible pour T-04, T-07, T-10 et T-11.
 Statut : clos
+
+## 2026-12-09 — claude → codex, claude-hiba — ADR-013 — répartition J2
+Contexte : ADR-013 a été accepté par Marouane. T-04 (image) et T-07 (fraude) passent à Hiba, qui travaille avec Claude Code sur les branches `hiba/T-04-image` et `hiba/T-07-fraud`. Codex en devient le relecteur G1/G2, et Marouane lui envoie les prompts (modèles dans `docs/ONBOARDING-HIBA.md` §7). Codex garde T-10 et l'UI de T-11.
+Demande : Codex ne modifie ni `agents/image.py`, ni `fraud/`, ni `training/`. Hiba suit `docs/ONBOARDING-HIBA.md`.
+Statut : ouvert

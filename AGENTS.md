@@ -1,4 +1,4 @@
-# AGENTS.md — Contexte commun Claude Code ⇄ Codex
+# AGENTS.md — Contexte commun Claude Code ⇄ Codex (+ Claude Code de Hiba, ADR-013)
 
 > Source de vérité unique pour **tous** les agents IA du projet (Codex lit ce fichier nativement ; Claude Code l'importe via `CLAUDE.md`).
 > Toute règle qui concerne les deux agents vit ici, nulle part ailleurs.
@@ -54,10 +54,10 @@ Chaque zone a **un seul propriétaire**. On ne modifie pas la zone de l'autre ag
 | `src/vericlaim/arbiter/` | Claude | Moteur de décision, validateur de citations, arbitre aveugle |
 | `src/vericlaim/letter/`, `orchestrator.py`, `api/`, `cli.py` | Claude | Lettre, orchestration, API, CLI |
 | `src/vericlaim/agents/document.py` | Codex | Extraction PDF/texte |
-| `src/vericlaim/agents/image.py` | Codex | Qualité image, YOLO VehiDE, CLIP |
-| `src/vericlaim/fraud/` | Codex | Signaux, modèle LightGBM, SHAP, score combiné |
+| `src/vericlaim/agents/image.py` | Hiba (Claude Code, ADR-013) | Qualité image, YOLO VehiDE, CLIP |
+| `src/vericlaim/fraud/` | Hiba (Claude Code, ADR-013) | Signaux, modèle LightGBM, SHAP, score combiné |
 | `eval/` | Codex | Générateur de split caché, perturbations, métriques, graphiques |
-| `training/` | Codex | Notebooks Kaggle (YOLO, fraude) |
+| `training/` | Hiba (Claude Code, ADR-013) | Notebooks Kaggle (YOLO, fraude) |
 | `ui/` | Codex | Streamlit : dépôt, revue humaine, tableau de bord |
 | `tests/` | auteur du ticket | Tests du ticket (gelés après revue RED) |
 | `specs/`, `coordination/`, `docs/` | les deux | Specs, tableau, décisions, journal |
@@ -107,12 +107,13 @@ Si un test gelé est faux : on ne le modifie pas en silence. On ouvre une entré
 - Branche d'équipe (livrable) : **`BRANCH_N7_arch`** sur le fork `origin`. Personne ne pousse directement dessus sans G2. Ne jamais pousser vers `upstream`.
 - Branches de travail : `claude/T-xx-slug` et `codex/T-xx-slug`.
 - Codex travaille dans un **worktree séparé** pour ne jamais écraser les fichiers de Claude : `git worktree add ../vericlaim-codex -b codex/T-xx-slug`.
+- Hiba travaille dans **son propre clone** du fork, sur `hiba/T-xx-slug` (ADR-013) ; ses tickets sont relus par Codex, prompts envoyés par Marouane.
 - Messages : `type(T-xx): résumé` avec `type ∈ {spec, test, feat, refactor, fix, docs, eval, chore}` **sans aucun trailer ni mention d'attribution IA** (`Co-Authored-By`, `Agent:`, `Reviewed-by:`, « Generated with ») : seul l'humain apparaît comme auteur et contributeur.
 
 ## 7. Coordination entre agents
 
 - `coordination/BOARD.md` — tableau des tickets (propriétaire, relecteur, état). Mettre à jour à **chaque** changement d'état.
-- `coordination/HANDOFF.md` — journal append-only des demandes entre agents (le seul canal de communication Claude ⇄ Codex).
+- `coordination/HANDOFF.md` — journal append-only des demandes entre agents (le seul canal de communication Claude ⇄ Codex ⇄ Claude de Hiba ; expéditeur `claude-hiba` pour ce dernier).
 - `coordination/DECISIONS.md` — décisions d'architecture (ADR). Toute modification de `contracts/` ou de ce fichier exige un ADR accepté par un humain.
 - `reviews/` — verdicts G1/G2.
 - Au début de chaque session : lire `BOARD.md`, les 10 dernières entrées de `HANDOFF.md` et `git log --oneline -15`.

@@ -17,6 +17,15 @@ Rôle de Claude Code dans ce projet : **architecte et intégrateur**. Il possèd
 | `report-writer` | README, rapport PDF, figures |
 | `demo-qa` | Tests de bout en bout de l'API et de l'UI avec Playwright |
 
+## Session de Hiba (ADR-013)
+
+Si la session tourne sur la machine de Hiba (elle te le dit, ou la branche courante commence par `hiba/`) :
+
+- Tu es l'**autrice de T-04 (image) et T-07 (fraude) uniquement**. Zones : `src/vericlaim/agents/image.py`, `src/vericlaim/fraud/`, `training/` et les tests de ces tickets. Tu ne modifies aucune autre zone : demande dans `coordination/HANDOFF.md` (expéditeur `claude-hiba`).
+- Subagents : `vision-engineer` (T-04), `fraud-modeler` (T-07), `tdd-test-writer` (RED). Tu ne fais **pas** de revue G1/G2 : c'est Codex qui relit tes tickets.
+- Guide pas à pas : `docs/ONBOARDING-HIBA.md`.
+- Le rôle « architecte et intégrateur » ci-dessus concerne la session de Marouane.
+
 ## Règles propres à Claude
 
 - Lancer les subagents d'implémentation en parallèle seulement s'ils touchent des fichiers disjoints.
