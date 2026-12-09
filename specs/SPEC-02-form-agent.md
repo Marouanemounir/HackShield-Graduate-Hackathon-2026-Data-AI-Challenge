@@ -37,6 +37,8 @@ Correspondance type d'incident → garantie (`vericlaim.config.INCIDENT_COVERAGE
 
 Preuves produites (toutes `confidence = 1.0` car lues directement). `source_ref` est **exactement** : `claim#/incident/date`, `claim#/incident/type`, `claim#/estimated_amount_eur`, `claim#/attachments`, `claim#/declared_at`, `policy:<policy_id>#effective_dates`, `policy:<policy_id>#coverage`, `policy:<policy_id>#deductible_eur`. Les clés d'`attributes` sont exactement celles du tableau (aucune clé supplémentaire). `declared_at` est la valeur ISO 8601 complète (date, heure et fuseau) ; une valeur sans fuseau est interprétée comme UTC (les formulaires du kit sont en UTC, suffixe `Z`) et sérialisée avec `+00:00`.
 
+Phrase exacte de `ev-policy-coverage` : couverte → `La police {policy_id} contient la garantie {required}, requise pour un incident de type {type}.` ; type sans garantie correspondante → `La police {policy_id} ne contient pas la garantie requise pour un incident de type {type} : aucune garantie ne correspond à ce type.` ; garantie absente de la police → `La police {policy_id} ne contient pas la garantie {required} requise pour un incident de type {type}.`
+
 Phrase exacte de `ev-policy-period` : `L'incident du {date} survient pendant la période de garantie de la police {policy_id} ({effective_from} au {effective_to}).` si l'incident est dans la période, sinon la même phrase avec `en dehors de la période` à la place de `pendant la période`.
 
 | evidence_id | source_type | attributes (clés exactes) | Condition |
@@ -73,17 +75,17 @@ Les contextes sont construits avec `vericlaim.ingest.ingest_dataset` (T-01) ou d
 |---|---|---|---|---|
 | AC-1 | `CLM-SYN-001` | `run` | statut `ok` ; les 7 preuves sans `ev-form-declared-at` ; `incident_date="2026-11-17"`, `amount_eur=1850.0`, `has_damage_image` et `has_repair_document` vrais | REQ-1 |
 | AC-2 | `CLM-SYN-001` | `run` | `ev-policy-period.incident_within_period` vrai ; `ev-policy-coverage` : `required_coverage="collision_damage"`, `incident_type_covered` vrai ; `ev-policy-deductible.deductible_eur=300.0` | REQ-1 |
-| AC-3 | `CLM-SYN-004` | `run` | `required_coverage is None`, `incident_type_covered` faux ; la phrase de `ev-policy-coverage` contient `POL-SYN-AUTO-004` et `mechanical_failure` | REQ-1 |
+| AC-3 | `CLM-SYN-004` | `run` | `required_coverage is None`, `incident_type_covered` faux ; la phrase de `ev-policy-coverage` est exactement celle du §3 (type sans garantie correspondante) | REQ-1 |
 | AC-4 | `CLM-SYN-003` | `run` | `days_since_policy_start == 177`, `deductible_eur == 750.0` | REQ-1 |
 | AC-5 | `CLM-SYN-002` | `run` | `has_repair_document` faux, `n_image == 1` | REQ-1 |
 | AC-6 | `CLM-SYN-001` avec incident au `2025-12-31`, `2026-01-01`, `2026-12-31`, `2027-01-05` | `run` | `incident_within_period` = faux, vrai, vrai, faux (bornes incluses) ; la phrase est **exactement** celle du §3 | REQ-4 |
 | AC-13 | une collision avec une police qui ne contient que `glass` | `run` | `required_coverage == "collision_damage"`, `incident_type_covered` faux | REQ-1 |
 | AC-14 | les preuves de `CLM-SYN-001` | lecture | `source_ref` et ensembles de clés d'`attributes` exactement ceux du §3 pour chaque preuve | REQ-1 |
-| AC-7 | un contexte avec `policy=None` et sans `declared_at` ; puis le même avec `declared_at` | `run` | statut `invalid_input`, une erreur `invalid_input` citant le `policy_id`, aucune preuve `ev-policy-*` ; 4 preuves `ev-form-*` sans date de déclaration, 5 avec | REQ-3 |
+| AC-7 | un contexte avec `policy=None` et sans `declared_at` ; puis le même avec `declared_at` | `run` | statut `invalid_input`, une erreur `invalid_input` citant le `policy_id`, aucune preuve `ev-policy-*` ; ensemble des ids exactement égal aux 4 ids `ev-form-*` de base sans date de déclaration, plus `ev-form-declared-at` avec | REQ-3 |
 | AC-15 | un contexte avec `declared_at = 2026-11-20T08:00:00` (sans fuseau) | `run` | `attributes["declared_at"] == "2026-11-20T08:00:00+00:00"`, `reporting_delay_days == 3` | REQ-1 |
 | AC-8 | un contexte avec `declared_at = 2026-11-20T08:00:00Z` et incident au `2026-11-17` | `run` | `reporting_delay_days == 3`, `datetime.fromisoformat(attributes["declared_at"])` égal à l'instant fourni (UTC), `source_ref == "claim#/declared_at"`, clés exactement `{declared_at, reporting_delay_days}`, `confidence == 1.0` | REQ-1 |
 | AC-9 | `CLM-SYN-001` | deux `run` successifs | résultats égaux champ par champ hors `duration_ms` (y compris `agent`, `status`, ordre des preuves) | REQ-2 |
-| AC-10 | des contextes construits **avant** le contrôle, `base_dir` inexistant | `run` avec `builtins.open`, `io.open`, `os.open`, `Path.open`, `Path.read_text`, `Path.read_bytes` neutralisés (lèvent) | même résultat qu'AC-1 | REQ-5 |
+| AC-10 | des contextes construits **avant** le contrôle, `base_dir` inexistant | `run` sous un hook d'audit Python (`sys.addaudithook`, armé seulement pendant `run`) qui échoue sur tout événement `open` ; en plus, neutralisation de `builtins.open`, `io.open`, `os.open` et des méthodes de lecture de `Path` | mêmes assertions qu'AC-1 (dont `has_damage_image` et `has_repair_document` vrais) | REQ-5 |
 | AC-11 | les 4 cas synthétiques | `run` puis `EvidenceStore(evidences=…, fraud=…, consistency=…)` | construction réussie, `model_dump(mode="json")` valide pour `contracts/evidence-store.schema.json` | REQ-6 |
 | AC-12 | une instance de `FormSpecialist` | `isinstance(obj, Specialist)` | vrai | SPEC-00 |
 

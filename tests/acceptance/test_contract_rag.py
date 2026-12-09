@@ -12,7 +12,7 @@ import jsonschema
 import pytest
 from rank_bm25 import BM25Okapi
 
-from vericlaim.agents.contract_rag import ContractIndex, ContractSpecialist
+from vericlaim.agents.contract_rag import Clause, ContractIndex, ContractSpecialist
 from vericlaim.config import RRF_K, STOP_WORDS
 from vericlaim.contracts import (
     Claim,
@@ -188,11 +188,12 @@ class SteeringEncoder:
                 "deductible subtracted from repair amount" in low
                 or "material contradictions" in low
             ):
-                out.append([1.0, 0.0])
+                # Non-unit norms (G1 r3): cosine keeps the ranking, a raw dot product would not.
+                out.append([1.0, 0.0] if "deductible subtracted" in low else [0.1, 0.0])
             elif "deductible stated in the policy" in low:
-                out.append([0.0, 1.0])
+                out.append([0.0, 5.0])
             else:
-                out.append([0.6, 0.8])
+                out.append([1.8, 2.4])
         return out
 
 
@@ -275,6 +276,9 @@ def test_ac8_clm_syn_001_evidences() -> None:
     assert c04.attributes["queries"] == [1, 2, 3]
     assert c04.attributes["best_rank"] == 1
     assert c04.attributes["retrieval_mode"] == "bm25"
+    c03 = next(e for e in result.evidences if e.evidence_id == "ev-contract-c-03")
+    assert c03.attributes["queries"] == [0, 2, 3]  # ranks 2, 1, 2: best != last
+    assert c03.attributes["best_rank"] == 1
 
 
 def test_ac9_clm_syn_004_exclusion_cited_with_best_rank() -> None:
@@ -516,6 +520,14 @@ def test_ac17_duplicate_clause_id_rejected(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError):
         ContractIndex.from_markdown(dup)
+    twins = [
+        Clause(clause_id="C-01", title="First", text="Body one is covered.", polarity="inclusion"),
+        Clause(
+            clause_id="C-01", title="Second", text="Body two is excluded.", polarity="exclusion"
+        ),
+    ]
+    with pytest.raises(ValueError):
+        ContractIndex(clauses=twins)
 
 
 class QueryFailingEncoder:
@@ -543,7 +555,11 @@ def test_ac18_query_encoding_failure_falls_back_to_bm25() -> None:
         want = [(h.clause.clause_id, h.rank, h.score) for h in reference.search(query, k=5)]
         assert got == want, query
     assert index.retrieval_mode == "bm25"
+    calls_after_failure = encoder.calls
+    assert calls_after_failure == 2  # clause encoding + the single failing query
     result = _run(index, "CLM-SYN-001")
+    index.search("collision damage covered", k=3)
+    assert encoder.calls == calls_after_failure
     assert result.status is SpecialistStatus.OK
     assert result.evidences
     assert {e.attributes["retrieval_mode"] for e in result.evidences} == {"bm25"}

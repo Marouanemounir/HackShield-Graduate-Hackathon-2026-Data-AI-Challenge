@@ -6,6 +6,7 @@ import builtins
 import io
 import json
 import os
+import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -126,8 +127,10 @@ async def test_ac3_clm004_mechanical_failure_not_covered() -> None:
     cov = ev["ev-policy-coverage"]
     assert cov.attributes["required_coverage"] is None
     assert cov.attributes["incident_type_covered"] is False
-    assert "POL-SYN-AUTO-004" in cov.claim
-    assert "mechanical_failure" in cov.claim
+    assert cov.claim == (
+        "La police POL-SYN-AUTO-004 ne contient pas la garantie requise pour un incident "
+        "de type mechanical_failure : aucune garantie ne correspond à ce type."
+    )
 
 
 async def test_ac4_clm003_days_since_policy_start_and_deductible() -> None:
@@ -177,7 +180,8 @@ async def test_ac7_missing_policy_gives_invalid_input_with_policy_id(
     )
     ids = {e.evidence_id for e in result.evidences}
     assert not any(i.startswith("ev-policy-") for i in ids)
-    assert all(i.startswith("ev-form-") for i in ids)
+    expected = FORM_IDS_BASE | ({"ev-form-declared-at"} if declared_at is not None else set())
+    assert ids == expected
     assert len(result.evidences) == n_form
     assert ("ev-form-declared-at" in ids) is (declared_at is not None)
 
@@ -212,6 +216,21 @@ async def test_ac9_two_runs_are_equal_and_ordered() -> None:
     assert [e.evidence_id for e in first.evidences] == [e.evidence_id for e in second.evidences]
 
 
+# Audit hooks cannot be removed: one process-wide hook, armed only around ``run`` (AC-10).
+_AUDIT: dict[str, Any] = {"armed": False, "installed": False, "sink": []}
+
+
+def _audit(event: str, args: tuple[Any, ...]) -> None:
+    if _AUDIT["armed"] and event == "open":
+        _AUDIT["sink"].append(str(args[0]))
+
+
+def _install_audit_hook() -> None:
+    if not _AUDIT["installed"]:
+        sys.addaudithook(_audit)
+        _AUDIT["installed"] = True
+
+
 async def test_ac10_no_file_access_during_run(monkeypatch: pytest.MonkeyPatch) -> None:
     ghost = REPO_ROOT / "does" / "not" / "exist"
     assert not ghost.exists()
@@ -222,15 +241,23 @@ async def test_ac10_no_file_access_during_run(monkeypatch: pytest.MonkeyPatch) -
     def forbidden(*_args: object, **_kwargs: object) -> Any:
         raise AssertionError("REQ-5: the form agent must not read any file")
 
+    opened: list[str] = []
+    _AUDIT["sink"] = opened
+    _install_audit_hook()
     monkeypatch.setattr(builtins, "open", forbidden)
     monkeypatch.setattr(io, "open", forbidden)
     monkeypatch.setattr(os, "open", forbidden)
     monkeypatch.setattr(Path, "open", forbidden)
     monkeypatch.setattr(Path, "read_text", forbidden)
     monkeypatch.setattr(Path, "read_bytes", forbidden)
-    reference = await run(ctx_ref)
-    result = await run(ctx_ghost)
-    monkeypatch.undo()
+    _AUDIT["armed"] = True
+    try:
+        reference = await run(ctx_ref)
+        result = await run(ctx_ghost)
+    finally:
+        _AUDIT["armed"] = False
+        monkeypatch.undo()
+    assert opened == [], f"REQ-5: files opened during run: {opened}"
 
     for res in (reference, result):
         assert res.status is SpecialistStatus.OK
@@ -242,6 +269,8 @@ async def test_ac10_no_file_access_during_run(monkeypatch: pytest.MonkeyPatch) -
         assert ev["ev-policy-period"].attributes["incident_within_period"] is True
         assert ev["ev-policy-coverage"].attributes["incident_type_covered"] is True
         assert ev["ev-policy-deductible"].attributes["deductible_eur"] == 300.0
+        assert ev["ev-form-attachments"].attributes["has_damage_image"] is True
+        assert ev["ev-form-attachments"].attributes["has_repair_document"] is True
     assert result.evidences == reference.evidences
 
 

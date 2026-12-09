@@ -231,8 +231,11 @@ def test_ac7_empty_and_unsupported_attachments(workdir: Path, data_dir: Path) ->
     result = _ingest(
         _with_attachments(_kit_claim(data_dir, "CLM-SYN-001"), declared), workdir, data_dir
     )
-    assert _status_of(result, "../files/empty.txt") == "empty"
-    assert _status_of(result, "../files/report.docx") == "unsupported"
+    assert sorted((a.path, a.status) for a in result.attachments) == [
+        ("../files/damage-left-side.svg", "ok"),
+        ("../files/empty.txt", "empty"),
+        ("../files/report.docx", "unsupported"),
+    ]
     invalid = [e for e in result.errors if e.state == "invalid_input"]
     assert sorted(e.source_ref or "" for e in invalid) == [
         "../files/empty.txt",
@@ -414,6 +417,8 @@ def test_ac13_attachment_content_is_never_read(
         pytest.param(None, "collision", False, id="sample-claim-choc"),
         pytest.param("Panne moteur sur autoroute", "mechanical_failure", False, id="panne"),
         pytest.param("Evenement inexplique", "unknown", True, id="inconnu"),
+        pytest.param("Grêle sur le capot", "natural_event", False, id="accents"),
+        pytest.param("Choc contre le pare-brise", "glass", False, id="priorite-dictionnaire"),
     ],
 )
 def test_ac14_incident_type_inferred_when_absent(
