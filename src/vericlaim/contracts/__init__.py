@@ -1,46 +1,58 @@
-"""STUB (T-00 RED): placeholders for the shared contracts. Real implementation in GREEN."""
+"""Shared VeriClaim contracts (SPEC-00). Any change requires an accepted ADR."""
 
-from __future__ import annotations
+from vericlaim.contracts.claim import Attachment, AttachmentKind, Claim, Incident, Policy, kind_from_path
+from vericlaim.contracts.decision import (
+    CITATION_PATTERN,
+    Citation,
+    CoverageDecision,
+    Decision,
+    ErrorState,
+    Route,
+)
+from vericlaim.contracts.evidence import (
+    EVIDENCE_ID_PATTERN,
+    EVIDENCE_PREFIXES,
+    ConsistencyReport,
+    ConsistencyStatus,
+    Evidence,
+    EvidenceStore,
+    FraudAssessment,
+    FraudSignal,
+    SourceType,
+)
+from vericlaim.contracts.specialist import (
+    ClaimContext,
+    Specialist,
+    SpecialistError,
+    SpecialistResult,
+    SpecialistStatus,
+)
 
-from typing import Any
-
-
-class _PlaceholderMeta(type):
-    def __iter__(cls) -> Any:
-        raise NotImplementedError("T-00")
-
-    def __getattr__(cls, name: str) -> Any:
-        if name.startswith("__"):
-            raise AttributeError(name)
-        raise NotImplementedError("T-00")
-
-
-class _Placeholder(metaclass=_PlaceholderMeta):
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        raise NotImplementedError("T-00")
-
-    @classmethod
-    def model_validate(cls, *args: Any, **kwargs: Any) -> Any:
-        raise NotImplementedError("T-00")
-
-
-class SourceType(_Placeholder): ...
-class Evidence(_Placeholder): ...
-class FraudSignal(_Placeholder): ...
-class FraudAssessment(_Placeholder): ...
-class ConsistencyStatus(_Placeholder): ...
-class ConsistencyReport(_Placeholder): ...
-class EvidenceStore(_Placeholder): ...
-class ErrorState(_Placeholder): ...
-class CoverageDecision(_Placeholder): ...
-class Route(_Placeholder): ...
-class Decision(_Placeholder): ...
-class Incident(_Placeholder): ...
-class Attachment(_Placeholder): ...
-class Claim(_Placeholder): ...
-class Policy(_Placeholder): ...
-class SpecialistStatus(_Placeholder): ...
-class SpecialistError(_Placeholder): ...
-class SpecialistResult(_Placeholder): ...
-class ClaimContext(_Placeholder): ...
-class Specialist(_Placeholder): ...
+__all__ = [
+    "CITATION_PATTERN",
+    "EVIDENCE_ID_PATTERN",
+    "EVIDENCE_PREFIXES",
+    "Attachment",
+    "AttachmentKind",
+    "Citation",
+    "Claim",
+    "ClaimContext",
+    "ConsistencyReport",
+    "ConsistencyStatus",
+    "CoverageDecision",
+    "Decision",
+    "ErrorState",
+    "Evidence",
+    "EvidenceStore",
+    "FraudAssessment",
+    "FraudSignal",
+    "Incident",
+    "Policy",
+    "Route",
+    "SourceType",
+    "Specialist",
+    "SpecialistError",
+    "SpecialistResult",
+    "SpecialistStatus",
+    "kind_from_path",
+]

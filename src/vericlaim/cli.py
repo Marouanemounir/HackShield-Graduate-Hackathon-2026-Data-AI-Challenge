@@ -1,10 +1,22 @@
-"""STUB (T-00 RED): CLI entry point."""
+"""VeriClaim command-line entry point (`python -m vericlaim.cli`)."""
 
 from __future__ import annotations
 
+import argparse
+from collections.abc import Sequence
 
-def main() -> int:
-    raise NotImplementedError("T-00")
+from vericlaim import __version__
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="vericlaim", description="VeriClaim claim triage")
+    parser.add_argument("--version", action="version", version=f"vericlaim {__version__}")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    build_parser().parse_args(argv)
+    return 0
 
 
 if __name__ == "__main__":
