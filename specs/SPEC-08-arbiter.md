@@ -130,10 +130,27 @@ Les stores de test sont construits à la main (fixtures conformes à SPEC-02, SP
 
 Taux de décisions avec citation invalide publiée : 0 %. Exactitude decision/route sur le split caché T-10. Taux de revue humaine.
 
-## 8. Matrice de traçabilité (remplie en GREEN)
+## 8. Matrice de traçabilité
 
 | AC | Test | Fichier de code | Statut |
 |---|---|---|---|
+| AC-1 | `tests/acceptance/test_arbiter.py::test_ac1_covered_case_applies_r6` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-2 | `tests/acceptance/test_arbiter.py::test_ac2_missing_quote_applies_r3` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-3 | `tests/acceptance/test_arbiter.py::test_ac3_inconsistent_case_applies_r4_with_neutral_language` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-4 | `tests/acceptance/test_arbiter.py::test_ac4_uncovered_incident_applies_r2` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-5 | `tests/acceptance/test_arbiter.py::test_ac5_missing_policy_evidence_applies_r1` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-6 | `tests/acceptance/test_arbiter.py::test_ac6_upstream_error_then_ambiguity` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-7 | `tests/acceptance/test_arbiter.py::test_ac7_fraud_score_thresholds` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-8 | `tests/acceptance/test_arbiter.py::test_ac8_missing_required_clauses_degrade_to_human_review` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-9 | `tests/acceptance/test_arbiter.py::test_ac9_validate_citations_levels` | `src/vericlaim/arbiter/citations.py` | vert |
+| AC-10 | `tests/acceptance/test_arbiter.py::test_ac10_explainer_validation_and_fallback` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-11 | `tests/acceptance/test_arbiter.py::test_ac11_blind_to_files_and_deterministic` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-12 | `tests/acceptance/test_arbiter.py::test_ac12_letter_content` | `src/vericlaim/letter/__init__.py` | vert |
+| AC-13 | `tests/acceptance/test_arbiter.py::test_ac13_matches_expected_results` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-14 | `tests/acceptance/test_arbiter.py::test_ac14_quotes_found_by_source_and_key_not_by_id` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-15 | `tests/acceptance/test_arbiter.py::test_ac15_unparseable_issue_is_ignored` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-16 | `tests/acceptance/test_arbiter.py::test_ac16_low_confidence_quote_triggers_r5` | `src/vericlaim/arbiter/__init__.py` | vert |
+| AC-17 | `tests/acceptance/test_arbiter.py::test_ac17_neutrality_guard_applies_on_every_route` | `src/vericlaim/arbiter/__init__.py` | vert |
 
 ## 9. Questions ouvertes
 

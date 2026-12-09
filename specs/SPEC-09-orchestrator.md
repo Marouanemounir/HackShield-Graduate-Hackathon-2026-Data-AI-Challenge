@@ -124,10 +124,24 @@ Les tests utilisent `FakeDocumentSpecialist` (module de fixtures partagé `tests
 
 Latence moyenne et p95 par dossier, taux d'échec par agent (depuis les traces) ; reprises par T-10.
 
-## 8. Matrice de traçabilité (remplie en GREEN)
+## 8. Matrice de traçabilité
 
 | AC | Test | Fichier de code | Statut |
 |---|---|---|---|
+| AC-1 | `tests/acceptance/test_orchestrator.py::test_ac1_dataset_four_outcomes_match_expected_results` | `src/vericlaim/orchestrator.py` | vert |
+| AC-2 | `tests/acceptance/test_orchestrator.py::test_ac2_trace_order_and_status_for_clm_syn_001` | `src/vericlaim/orchestrator.py` | vert |
+| AC-3 | `tests/acceptance/test_orchestrator.py::test_ac3_specialists_run_in_parallel` | `src/vericlaim/orchestrator.py` | vert |
+| AC-4 | `tests/acceptance/test_orchestrator.py::test_ac4_specialist_retry_then_extraction_failed` | `src/vericlaim/orchestrator.py` | vert |
+| AC-5 | `tests/acceptance/test_orchestrator.py::test_ac5_low_quality_result_is_not_retried` | `src/vericlaim/orchestrator.py` | vert |
+| AC-6 | `tests/acceptance/test_orchestrator.py::test_ac6_duplicate_evidence_id_is_dropped` | `src/vericlaim/orchestrator.py` | vert |
+| AC-7 | `tests/acceptance/test_orchestrator.py::test_ac7_arbiter_receives_revalidated_snapshot` | `src/vericlaim/orchestrator.py` | vert |
+| AC-8 | `tests/acceptance/test_orchestrator.py::test_ac8_fraud_scorer_failure_degrades_to_human_review` | `src/vericlaim/orchestrator.py` | vert |
+| AC-9 | `tests/acceptance/test_orchestrator.py::test_ac9_invalid_claim_still_yields_outcome` | `src/vericlaim/orchestrator.py` | vert |
+| AC-10 | `tests/acceptance/test_orchestrator.py::test_ac10_each_step_logs_json` | `src/vericlaim/orchestrator.py` | vert |
+| AC-11 | `tests/acceptance/test_orchestrator.py::test_ac11_cli_run_writes_results` | `src/vericlaim/orchestrator.py, src/vericlaim/cli.py` | vert |
+| AC-12 | `tests/acceptance/test_orchestrator.py::test_ac12_imported_modules_resolves_relative_imports` | `src/vericlaim/orchestrator.py` | vert |
+| AC-12 | `tests/acceptance/test_orchestrator.py::test_ac12_orchestrator_runs_without_any_llm` | `src/vericlaim/orchestrator.py` | vert |
+| AC-13 | `tests/acceptance/test_orchestrator.py::test_ac13_claims_without_id_get_unique_fallback_ids` | `src/vericlaim/orchestrator.py, src/vericlaim/cli.py` | vert |
 
 ## 9. Questions ouvertes
 

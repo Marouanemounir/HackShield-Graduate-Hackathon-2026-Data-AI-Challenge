@@ -98,10 +98,22 @@ L'auditeur ne lève pas d'exception sur des preuves valides. Une valeur d'attrib
 
 Sur le split caché T-10 : rappel et précision de `inconsistent` sur les perturbations « date incohérente » et « montant gonflé » ; taux de faux `inconsistent` sur les dossiers propres (objectif < 5 %).
 
-## 8. Matrice de traçabilité (remplie en GREEN)
+## 8. Matrice de traçabilité
 
 | AC | Test | Fichier de code | Statut |
 |---|---|---|---|
+| AC-1 | `tests/acceptance/test_consistency.py::test_ac1_clean_claim_is_consistent` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-2 | `tests/acceptance/test_consistency.py::test_ac2_inflated_amount_and_early_estimate_are_material` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-3 | `tests/acceptance/test_consistency.py::test_ac3_amount_gap_is_minor_then_small_gap_is_consistent` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-4 | `tests/acceptance/test_consistency.py::test_ac4a_conflicting_estimates_cite_both_quotes` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-4 | `tests/acceptance/test_consistency.py::test_ac4b_extremes_and_every_date_with_unusual_ids` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-4 | `tests/acceptance/test_consistency.py::test_ac4c_minimum_estimate_can_win_and_every_early_date_counts` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-5 | `tests/acceptance/test_consistency.py::test_ac5_zone_mismatch_only_for_damaged_image_with_other_zone` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-6 | `tests/acceptance/test_consistency.py::test_ac6_form_only_is_consistent_without_findings` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-7 | `tests/acceptance/test_consistency.py::test_ac7_issue_roundtrip_format_and_determinism` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-8 | `tests/acceptance/test_consistency.py::test_ac8_free_text_from_documents_never_reaches_messages` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-9 | `tests/acceptance/test_consistency.py::test_ac9_audit_opens_no_file` | `src/vericlaim/consistency/__init__.py` | vert |
+| AC-10 | `tests/acceptance/test_consistency.py::test_ac10_zero_estimate_never_divides_by_zero` | `src/vericlaim/consistency/__init__.py` | vert |
 
 ## 9. Questions ouvertes
 
