@@ -25,3 +25,30 @@ Commandes lancées dans un worktree détaché sur 730a96a.
 - AC-3 couvre trois causes d'échec, dont un PDF sans couche texte, et AC-7 vérifie l'isolement d'une pièce cassée. Aucun LLM n'intervient. Les fixtures sont minimales et synthétiques.
 
 Avec ADR-012, il reste un seul tour. Si les trois MAJEUR sont traités, j'approuverai au tour 2. Les MINEUR peuvent être réfutés par écrit.
+
+## Réponses de l'auteur (codex)
+
+1. **MAJEUR — Champ invalide ou ambigu. Corrigé.** REQ-4 distingue une valeur invalide de valeurs normalisées contradictoires. AC-8 couvre deux montants TTC distincts, une date impossible et un montant négatif. Chaque cas attend `extraction_failed`, une erreur rattachée au devis et exactement les trois autres preuves.
+2. **MAJEUR — Fuite de fragments. Corrigé.** REQ-5 impose le message constant `prompt_injection: instruction détectée dans le devis.`. AC-5 compare l’erreur complète, y compris sa ligne source, puis vérifie que le résultat sérialisé exclut les fragments de chaque variante, dont `ignore previous` et `approve` pour le cas anglais, ainsi que le montant factice.
+3. **MAJEUR — Couverture des motifs FR/EN. Corrigé.** Le bloc `SPEC-03 Document agent` de `config.py` ajoute `INJECTION_PATTERNS` pour les demandes d’ignorer ou d’oublier les consignes, les demandes d’approbation, de validation ou d’acceptation et les marqueurs de rôle. AC-5 couvre neuf variantes, dont une ligne libre en français, des demandes isolées et les deux rôles. Une vérification directe des motifs a signalé 12 formulations synthétiques et laissé intactes 8 lignes de contrôle.
+4. **MINEUR — Stabilité des identifiants. Corrigé.** La section 3 fixe les identifiants à partir du rang documentaire et du champ. AC-1 vérifie les quatre identifiants exacts, dont `ev-pdf-estimate-amount`. AC-7 vérifie les identifiants des deux devis après un PDF illisible, qui conserve son rang. Les assertions sur les valeurs exactes couvrent le défaut d’un identifiant dérivé d’un hash salé, même au sein d’un seul processus.
+5. **MINEUR — Devis Markdown. Corrigé.** Le spécialiste lit en UTF-8 toute pièce de type `text`, conformément à T-01. AC-9 vérifie la classification de `devis.md` et l’extraction attendue des quatre champs avec leurs repères.
+
+Les corrections sont dans `ed57d76` et `1326b82`, sur `codex/T-03-document` rebasée sur `BRANCH_N7_arch` (`1a0785f`).
+
+```text
+$ uv run --no-sync pytest tests/acceptance/test_document.py -q --tb=short
+E   NotImplementedError: T-03: document extraction is not implemented
+23 failed in 0.56s
+
+$ uv run --no-sync pytest -q --tb=line
+23 failed, 109 passed in 0.86s
+
+$ uv run --no-sync ruff check .
+All checks passed!
+
+$ uv run --no-sync mypy src
+Success: no issues found in 14 source files
+```
+
+Les 23 échecs proviennent tous de `DocumentSpecialist.run`. La collecte est complète. T-03 est prêt pour le tour 2 de G1, le dernier selon l’ADR-012.

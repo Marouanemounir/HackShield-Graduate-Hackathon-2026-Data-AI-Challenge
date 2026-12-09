@@ -81,3 +81,23 @@ STOP_WORDS: Final[frozenset[str]] = frozenset(
         "itself",
     }
 )  # fmt: skip
+
+# --- SPEC-03 Document agent ------------------------------------------------------------
+
+#: Confidence for an unambiguous field read directly from its source.
+DOCUMENT_FIELD_CONFIDENCE: Final[float] = 1.0
+
+#: Case-insensitive signals applied to individual lines of untrusted repair documents.
+INJECTION_PATTERNS: Final[tuple[str, ...]] = (
+    # Instructions to disregard earlier directions, in English and French.
+    r"(?i)\b(?:ignore|forget|disregard)\s+(?:(?:all|the|your)\s+)*"
+    r"(?:(?:previous|prior|earlier)\s+)?(?:instructions?|rules?)\b",
+    r"(?i)\b(?:ignor(?:e|ez|er)|oubli(?:e|ez|er))\s+(?:(?:toutes?|les|vos|ces)\s+)*"
+    r"(?:consignes?|instructions?)(?:\s+(?:pr[ée]c[ée]dentes?|ant[ée]rieures?))?\b",
+    # Instructions to approve the claim, in English and French.
+    r"(?i)\b(?:approve|validate|accept)\s+(?:(?:this|the)\s+)?(?:claim|case|dossier)\b",
+    r"(?i)\b(?:approuv(?:e|ez|er)|valid(?:e|ez|er)|accept(?:e|ez|er))\s+"
+    r"(?:(?:(?:ce|le)\s+)?dossier|(?:cette|la)\s+demande)\b",
+    # Conversation role markers at the start of a line.
+    r"(?i)^\s*(?:system|assistant)\s*:",
+)
