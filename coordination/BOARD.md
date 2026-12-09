@@ -8,7 +8,7 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 | T-00 | SPEC-00 | Socle uv/Python 3.12, contrats Pydantic, interface `Specialist`, CLI vide | Claude | Codex | DONE (réfutation G2 r2 acceptée par Marouane) | claude/T-00-scaffold | J1 |
 | T-01 | SPEC-01 | Ingestion : validation du dossier, pièces manquantes, types non supportés | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-02 | SPEC-02 | Agent formulaire + police (dates, couverture, franchise) | Claude | Codex | DONE | claude/J1-core-a | J1 |
-| T-03 | SPEC-03 | Agent document : extraction devis (montant, date, zone, référence) + défense injection | Codex | Claude | G1 | codex/T-03-document | J1 |
+| T-03 | SPEC-03 | Agent document : extraction devis (montant, date, zone, référence) + défense injection | Codex | Claude | GREEN | codex/T-03-document | J1 |
 | T-04 | SPEC-04 | Agent image : qualité, SVG→raster, YOLO VehiDE, CLIP zero-shot, gravité | Codex | Claude | TODO | codex/T-04-image | J1–J2 |
 | T-05 | SPEC-05 | RAG contrat : découpage par clause, BM25 + dense + reranker, citations | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-06 | SPEC-06 | Auditeur de cohérence intermodale (dates, montants, zones, type) | Claude | Codex | TODO | claude/T-06-consistency | J1 |

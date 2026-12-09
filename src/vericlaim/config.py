@@ -84,6 +84,9 @@ STOP_WORDS: Final[frozenset[str]] = frozenset(
 
 # --- SPEC-03 Document agent ------------------------------------------------------------
 
+#: Confidence for an unambiguous field read directly from its source.
+DOCUMENT_FIELD_CONFIDENCE: Final[float] = 1.0
+
 #: Case-insensitive signals applied to individual lines of untrusted repair documents.
 INJECTION_PATTERNS: Final[tuple[str, ...]] = (
     # Instructions to disregard earlier directions, in English and French.
