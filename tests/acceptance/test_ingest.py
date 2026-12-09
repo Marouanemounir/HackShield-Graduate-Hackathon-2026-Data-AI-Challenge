@@ -139,9 +139,15 @@ def test_ac5_format_b_sample_claim_policy_absent(data_dir: Path) -> None:
     assert ctx.claim.policy_id == "POL-SYN-001"
     assert ctx.claim.estimated_amount_eur == 1850
     assert ctx.claim.declared_at == datetime(2026, 11, 18, 9, 30, tzinfo=UTC)
-    assert len(ctx.claim.attachments) == 4
+    expected_pairs = [
+        ("damage-left-side.svg", "image"),
+        ("damage-front-bumper.svg", "image"),
+        ("damage-rear-view.svg", "image"),
+        ("repair-estimate.txt", "text"),
+    ]
+    assert [(a.path, a.kind) for a in result.attachments] == expected_pairs
+    assert [(a.path, a.kind) for a in ctx.claim.attachments] == expected_pairs
     assert [a.status for a in result.attachments] == ["ok"] * 4
-    assert [a.kind for a in result.attachments] == ["image", "image", "image", "text"]
     assert ctx.policy is None
     policy_errors = [e for e in result.errors if e.state == "invalid_input"]
     assert len(policy_errors) == 1
@@ -169,8 +175,7 @@ def test_ac15_embedded_full_policy_used_and_policies_take_priority(data_dir: Pat
     r_a = ingest_claim(raw, base_dir=sample, policies={})
     assert r_a.context is not None
     assert r_a.context.policy is not None
-    assert r_a.context.policy.policy_id == "POL-SYN-001"
-    assert r_a.context.policy.deductible_eur == 300
+    assert r_a.context.policy == Policy.model_validate(raw["policy"])
     assert [e for e in r_a.errors if e.state == "invalid_input"] == []
 
     # (b) same policy_id in `policies` with a different deductible: `policies` wins
@@ -187,7 +192,7 @@ def test_ac15_embedded_full_policy_used_and_policies_take_priority(data_dir: Pat
     r_b = ingest_claim(raw, base_dir=sample, policies={"POL-SYN-001": provided})
     assert r_b.context is not None
     assert r_b.context.policy is not None
-    assert r_b.context.policy.deductible_eur == 999
+    assert r_b.context.policy == provided
 
 
 # --------------------------------------------------------------------------- AC-6..AC-8
@@ -233,6 +238,9 @@ def test_ac7_empty_and_unsupported_attachments(workdir: Path, data_dir: Path) ->
         "../files/empty.txt",
         "../files/report.docx",
     ]
+    assert result.usable
+    assert result.context is not None
+    assert [a.path for a in result.context.claim.attachments] == ["../files/damage-left-side.svg"]
 
 
 def test_ac8_path_outside_root_is_rejected(workdir: Path, data_dir: Path) -> None:
@@ -423,5 +431,4 @@ def test_ac14_incident_type_inferred_when_absent(
     assert bool(hors) is out_of_domain
     if out_of_domain:
         assert [e.state for e in hors] == ["needs_human_review"]
-    else:
-        assert f"type d'incident déduit : {expected_type}" in result.warnings
+    assert f"type d'incident déduit : {expected_type}" in result.warnings

@@ -50,7 +50,9 @@ class ContractSpecialist:                       # implémente Specialist
     async def run(self, ctx: ClaimContext) -> SpecialistResult: ...
 ```
 
-Découpage : chaque titre `## Clause C-xx - <titre>` ouvre une clause, qui s'étend jusqu'au titre suivant. Aucune clause n'est coupée.
+Découpage : chaque titre `## Clause C-xx - <titre>` ouvre une clause, qui s'étend jusqu'au titre suivant. Aucune clause n'est coupée. Un identifiant de clause répété rend le contrat ambigu : `from_markdown` (et le constructeur) lèvent `ValueError`.
+
+Panne de l'encodeur : à l'indexation, l'index passe en mode `bm25` (REQ-3). Si l'encodage d'une **requête** échoue, la recherche retourne le classement BM25 seul et l'index passe définitivement en mode `bm25` (encodeur désactivé, avertissement journalisé) ; les preuves produites ensuite portent `retrieval_mode = "bm25"`.
 
 Polarité (déterministe, sur le texte en minuscules) : `exclusion` si le texte contient `excluded` ou `not covered` ; sinon `inclusion` s'il contient `is covered` ou `are covered` ; sinon `procedure`.
 
@@ -100,11 +102,13 @@ Pour chaque requête, les `k` meilleures clauses sont retenues ; les doublons so
 | AC-3 | index BM25 | `search(q, k=1)` pour : `"engine mechanical failure without collision"`, `"deductible subtracted from repair amount"`, `"missing evidence requires human review"`, `"contradictions between date and repair estimate fraud"`, `"collision damage covered during policy period"` | top-1 respectifs : C-02, C-05, C-03, C-04, C-01 | REQ-3, REQ-4 |
 | AC-4 | index BM25 | `search("collision damage covered", k=5)` ; puis la même requête avec `seek_exclusions=True` | C-02 classée **dernière** (rang 5) ; avec `seek_exclusions=True`, C-02 n'est plus dernière | REQ-4 |
 | AC-5 | un encodeur factice déterministe (sac de mots) | `from_markdown(CONTRACT, encoder)` puis les requêtes d'AC-3 | `retrieval_mode == "hybrid"` et mêmes top-1 | REQ-3 |
-| AC-15 | un encodeur factice « orienté » qui place une clause donnée au rang dense 1 et la clause top-1 BM25 au dernier rang dense, pour une requête où cette clause est 2ᵉ en BM25 | `search(q, k=1)` | le top-1 fusionné est la clause favorisée par l'encodeur (preuve que le dense contribue à la fusion RRF) | REQ-3 |
+| AC-15 | un encodeur factice « orienté » qui place une clause donnée au rang dense 1 et la clause top-1 BM25 derrière toutes les autres clauses non pénalisées, pour une requête où cette clause est 2ᵉ en BM25 | `search(q, k=2)` | top-2 fusionné et scores égaux à ceux recalculés dans le test par RRF (`1/(60+rang_bm25) + 1/(60+rang_dense)`, à 1e-9 près) : la fusion, et non le seul classement dense, détermine l'ordre | REQ-3 |
+| AC-17 | un contrat temporaire avec deux titres `C-01` | `from_markdown` | `ValueError` | REQ-1 |
+| AC-18 | un encodeur qui réussit sur les clauses mais lève sur toute requête | `search` des requêtes d'AC-3 | mêmes résultats qu'en mode BM25 ; ensuite `retrieval_mode == "bm25"` ; un `run` sur `CLM-SYN-001` donne des preuves avec `retrieval_mode == "bm25"` | REQ-3 |
 | AC-16 | un dossier `mechanical_failure` de description « Panne moteur » (sans terme de négation) | `ContractSpecialist(index, k=2).run` | `ev-contract-c-02` présente, `0` dans `queries` | REQ-4, REQ-6 |
 | AC-6 | un encodeur qui lève `RuntimeError` | `from_markdown` | `retrieval_mode == "bm25"`, aucune exception | REQ-3 |
 | AC-7 | index | `get("C-04")`, `get("C-99")` | clause C-04, `None` | REQ-5 |
-| AC-8 | `CLM-SYN-001` (contexte d'ingestion T-01) | `ContractSpecialist(index, k=2).run` | statut `ok` ; preuves `ev-contract-c-01`, `ev-contract-c-03`, `ev-contract-c-04`, `ev-contract-c-05` présentes ; ids uniques ; chaque `attributes.text` est identique au texte de la clause | REQ-6 |
+| AC-8 | `CLM-SYN-001` (contexte d'ingestion T-01) | `ContractSpecialist(index, k=2).run` | statut `ok` ; preuves `ev-contract-c-01`, `ev-contract-c-03`, `ev-contract-c-04`, `ev-contract-c-05` présentes ; ids uniques ; chaque `attributes.text` est identique au texte de référence de la clause ; pour `ev-contract-c-04` : `polarity == "procedure"`, `queries == [1, 2, 3]`, `best_rank == 1`, `retrieval_mode == "bm25"` | REQ-6 |
 | AC-9 | `CLM-SYN-004` | `run` | `ev-contract-c-02` présente avec `best_rank == 1` et `0` dans `queries` | REQ-6 |
 | AC-10 | `CLM-SYN-001` | deux `run` | preuves égales, même ordre (tri par `clause_id`) | REQ-6 |
 | AC-11 | un chemin inexistant ; un markdown sans clause | `from_markdown` | `ValueError` | REQ-7 |

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import builtins
+import io
 import json
+import os
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,7 @@ from vericlaim.contracts import (
     Claim,
     ClaimContext,
     ConsistencyReport,
+    ErrorState,
     Evidence,
     EvidenceStore,
     FraudAssessment,
@@ -152,32 +155,51 @@ async def test_ac6_period_boundary_is_inclusive(incident_date: str, expected: bo
     ev = by_id(await run(make_ctx("CLM-SYN-001", incident_date=incident_date)))
     period = ev["ev-policy-period"]
     assert period.attributes["incident_within_period"] is expected
-    if expected:
-        assert "pendant la période" in period.claim
-        assert "en dehors de la période" not in period.claim
-    else:
-        assert "en dehors de la période" in period.claim
-        assert "pendant la période" not in period.claim
+    where = "pendant la période" if expected else "en dehors de la période"
+    assert period.claim == (
+        f"L'incident du {incident_date} survient {where} de garantie de la police "
+        "POL-SYN-AUTO-001 (2026-01-01 au 2026-12-31)."
+    )
 
 
-async def test_ac7_missing_policy_gives_invalid_input_with_policy_id() -> None:
-    result = await run(make_ctx("CLM-SYN-001", with_policy=False))
+@pytest.mark.parametrize(
+    ("declared_at", "n_form"),
+    [(None, 4), (datetime(2026, 11, 20, 8, 0, tzinfo=UTC), 5)],
+)
+async def test_ac7_missing_policy_gives_invalid_input_with_policy_id(
+    declared_at: datetime | None, n_form: int
+) -> None:
+    result = await run(make_ctx("CLM-SYN-001", with_policy=False, declared_at=declared_at))
     assert result.status is SpecialistStatus.INVALID_INPUT
-    assert result.errors
-    assert any("POL-SYN-AUTO-001" in e.message for e in result.errors)
+    assert any(
+        e.state is ErrorState.INVALID_INPUT and "POL-SYN-AUTO-001" in e.message
+        for e in result.errors
+    )
     ids = {e.evidence_id for e in result.evidences}
     assert not any(i.startswith("ev-policy-") for i in ids)
-    assert ids == FORM_IDS_BASE
-    assert len(result.evidences) == 4
+    assert all(i.startswith("ev-form-") for i in ids)
+    assert len(result.evidences) == n_form
+    assert ("ev-form-declared-at" in ids) is (declared_at is not None)
 
 
 async def test_ac8_reporting_delay_days() -> None:
     declared = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
     ev = by_id(await run(make_ctx("CLM-SYN-001", declared_at=declared)))
     assert "ev-form-declared-at" in ev
+    item = ev["ev-form-declared-at"]
+    assert item.source_ref == "claim#/declared_at"
+    assert item.confidence == 1.0
+    assert set(item.attributes) == {"declared_at", "reporting_delay_days"}
+    assert item.attributes["reporting_delay_days"] == 3
+    assert datetime.fromisoformat(item.attributes["declared_at"]) == declared
+
+
+async def test_ac15_naive_declared_at_is_interpreted_as_utc() -> None:
+    naive = datetime(2026, 11, 20, 8, 0, 0)
+    ev = by_id(await run(make_ctx("CLM-SYN-001", declared_at=naive)))
     attrs = ev["ev-form-declared-at"].attributes
+    assert attrs["declared_at"] == "2026-11-20T08:00:00+00:00"
     assert attrs["reporting_delay_days"] == 3
-    assert datetime.fromisoformat(attrs["declared_at"]) == datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
 
 
 async def test_ac9_two_runs_are_equal_and_ordered() -> None:
@@ -201,6 +223,8 @@ async def test_ac10_no_file_access_during_run(monkeypatch: pytest.MonkeyPatch) -
         raise AssertionError("REQ-5: the form agent must not read any file")
 
     monkeypatch.setattr(builtins, "open", forbidden)
+    monkeypatch.setattr(io, "open", forbidden)
+    monkeypatch.setattr(os, "open", forbidden)
     monkeypatch.setattr(Path, "open", forbidden)
     monkeypatch.setattr(Path, "read_text", forbidden)
     monkeypatch.setattr(Path, "read_bytes", forbidden)

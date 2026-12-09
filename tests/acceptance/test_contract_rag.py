@@ -10,8 +10,10 @@ from pathlib import Path
 
 import jsonschema
 import pytest
+from rank_bm25 import BM25Okapi
 
 from vericlaim.agents.contract_rag import ContractIndex, ContractSpecialist
+from vericlaim.config import RRF_K, STOP_WORDS
 from vericlaim.contracts import (
     Claim,
     ConsistencyReport,
@@ -75,6 +77,10 @@ AC3_CASES = [
 
 def _tokens(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def _tokens_nostop(text: str) -> list[str]:
+    return [t for t in _tokens(text) if t not in STOP_WORDS]
 
 
 class BagOfWordsEncoder:
@@ -190,17 +196,41 @@ class SteeringEncoder:
         return out
 
 
-def test_ac15_dense_ranking_changes_fused_top1() -> None:
+def _rank_by_score(scores: dict[str, float], last: str | None) -> dict[str, int]:
+    """1-based ranks, ties by contract order, optional clause forced to the last rank."""
+    ids = [cid for cid, _, _ in REFERENCE_CLAUSES]
+    order = sorted((i for i in ids if i != last), key=lambda i: (-scores[i], ids.index(i)))
+    if last is not None:
+        order.append(last)
+    return {cid: n for n, cid in enumerate(order, start=1)}
+
+
+def test_ac15_rrf_fusion_determines_top2_and_scores() -> None:
     query = "deductible subtracted from repair amount"
     bm25_hits = ContractIndex.from_markdown(CONTRACT).search(query, k=2)
     # Design check: BM25 alone ranks C-05 first and C-04 second for this query.
     assert [h.clause.clause_id for h in bm25_hits] == ["C-05", "C-04"]
     index = ContractIndex.from_markdown(CONTRACT, SteeringEncoder())
     assert index.retrieval_mode == "hybrid"
-    top = index.search(query, k=1)
-    assert len(top) == 1
-    assert top[0].clause.clause_id == "C-04"
-    assert top[0].rank == 1
+
+    # Independent RRF recomputation (no negation term: C-02 exclusion goes last in both rankings).
+    bm25 = BM25Okapi([_tokens_nostop(f"{t} {x}") for _, t, x in REFERENCE_CLAUSES])
+    raw = bm25.get_scores(_tokens_nostop(query))
+    bm25_scores = {cid: float(raw[n]) for n, (cid, _, _) in enumerate(REFERENCE_CLAUSES)}
+    dense_scores = {cid: 0.6 for cid, _, _ in REFERENCE_CLAUSES}
+    dense_scores["C-04"] = 1.0
+    dense_scores["C-05"] = 0.0
+    bm25_rank = _rank_by_score(bm25_scores, last="C-02")
+    dense_rank = _rank_by_score(dense_scores, last="C-02")
+    rrf = {cid: 1 / (RRF_K + bm25_rank[cid]) + 1 / (RRF_K + dense_rank[cid]) for cid in bm25_rank}
+    expected = sorted(rrf, key=lambda c: (-rrf[c], c))[:2]
+    assert expected == ["C-04", "C-05"]
+
+    top = index.search(query, k=2)
+    assert [h.clause.clause_id for h in top] == expected
+    assert [h.rank for h in top] == [1, 2]
+    for hit in top:
+        assert hit.score == pytest.approx(rrf[hit.clause.clause_id], abs=1e-9)
 
 
 def test_ac6_failing_encoder_falls_back_to_bm25() -> None:
@@ -240,6 +270,11 @@ def test_ac8_clm_syn_001_evidences() -> None:
         assert ev.source_ref == f"{CONTRACT.name}#{cid}"
         assert ev.claim == f"Clause {cid} ({REF_TITLE[cid]}) : {REF_TEXT[cid]}"
         assert ev.attributes["retrieval_mode"] == "bm25"
+    c04 = next(e for e in result.evidences if e.evidence_id == "ev-contract-c-04")
+    assert c04.attributes["polarity"] == "procedure"
+    assert c04.attributes["queries"] == [1, 2, 3]
+    assert c04.attributes["best_rank"] == 1
+    assert c04.attributes["retrieval_mode"] == "bm25"
 
 
 def test_ac9_clm_syn_004_exclusion_cited_with_best_rank() -> None:
@@ -470,3 +505,45 @@ def test_ac16_mechanical_failure_without_negation_term_retrieves_exclusion() -> 
     by_id = {e.evidence_id: e for e in result.evidences}
     assert "ev-contract-c-02" in by_id
     assert 0 in by_id["ev-contract-c-02"].attributes["queries"]
+
+
+def test_ac17_duplicate_clause_id_rejected(tmp_path: Path) -> None:
+    dup = tmp_path / "dup.md"
+    dup.write_text(
+        "# Policy\n\n## Clause C-01 - First\nBody one is covered.\n\n"
+        "## Clause C-01 - Second\nBody two is excluded.\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError):
+        ContractIndex.from_markdown(dup)
+
+
+class QueryFailingEncoder:
+    """Encodes the five clauses in the first call, raises on every later (query) call."""
+
+    def __init__(self, inner: BagOfWordsEncoder) -> None:
+        self.inner = inner
+        self.calls = 0
+
+    def encode(self, texts: Sequence[str]) -> list[list[float]]:
+        self.calls += 1
+        if self.calls == 1:
+            assert len(texts) == 5
+            return self.inner.encode(texts)
+        raise RuntimeError("query encoding unavailable")
+
+
+def test_ac18_query_encoding_failure_falls_back_to_bm25() -> None:
+    reference = ContractIndex.from_markdown(CONTRACT)
+    encoder = QueryFailingEncoder(BagOfWordsEncoder(CONTRACT.read_text(encoding="utf-8")))
+    index = ContractIndex.from_markdown(CONTRACT, encoder)
+    assert index.retrieval_mode == "hybrid"
+    for query, _ in AC3_CASES:
+        got = [(h.clause.clause_id, h.rank, h.score) for h in index.search(query, k=5)]
+        want = [(h.clause.clause_id, h.rank, h.score) for h in reference.search(query, k=5)]
+        assert got == want, query
+    assert index.retrieval_mode == "bm25"
+    result = _run(index, "CLM-SYN-001")
+    assert result.status is SpecialistStatus.OK
+    assert result.evidences
+    assert {e.attributes["retrieval_mode"] for e in result.evidences} == {"bm25"}
