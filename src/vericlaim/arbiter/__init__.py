@@ -159,7 +159,7 @@ def _ambiguous(
     )
 
 
-def _clauseless(facts: _Facts, draft: _Draft, score: float) -> _Draft:
+def _clauseless(facts: _Facts, score: float) -> _Draft:
     """R2/R4/R6 without any citable clause: fall back to review (citation_invalid)."""
     fallback = _ambiguous(
         facts,
@@ -202,7 +202,7 @@ def _rules(facts: _Facts, upstream: Sequence[ErrorState]) -> _Draft:
             explanation="Le sinistre est survenu en dehors de la période de garantie de la police.",
             fraud_risk=_risk_from_score(score),
         )
-        return draft if _has_clause(draft.citations) else _clauseless(facts, draft, score)
+        return draft if _has_clause(draft.citations) else _clauseless(facts, score)
     if facts.attr("ev-policy-coverage", "incident_type_covered") is False:
         no_guarantee = facts.attr("ev-policy-coverage", "required_coverage") is None
         clauses = (facts.exclusion_clauses() if no_guarantee else []) or ["C-01"]
@@ -221,7 +221,7 @@ def _rules(facts: _Facts, upstream: Sequence[ErrorState]) -> _Draft:
             cited = ", ".join(c for c in draft.citations if c.startswith("C-"))
             draft.explanation += f" Clause(s) appliquée(s) : {cited}."
             return draft
-        return _clauseless(facts, draft, score)
+        return _clauseless(facts, score)
 
     # R3 — missing or unusable documents.
     missing: list[str] = []
@@ -272,7 +272,7 @@ def _rules(facts: _Facts, upstream: Sequence[ErrorState]) -> _Draft:
             explanation=f"{opening} {_R4_TAIL}",
             fraud_risk="high",
         )
-        return draft if _has_clause(draft.citations) else _clauseless(facts, draft, score)
+        return draft if _has_clause(draft.citations) else _clauseless(facts, score)
 
     # R5 — minor inconsistencies.
     if store.consistency.status is ConsistencyStatus.AMBIGUOUS:
@@ -308,7 +308,7 @@ def _rules(facts: _Facts, upstream: Sequence[ErrorState]) -> _Draft:
         eligible=eligible,
     )
     if not _has_clause(draft.citations):
-        return _clauseless(facts, draft, score)
+        return _clauseless(facts, score)
     if _confidence(facts, draft.citations) < MIN_DECISION_CONFIDENCE:
         weak = [
             c
