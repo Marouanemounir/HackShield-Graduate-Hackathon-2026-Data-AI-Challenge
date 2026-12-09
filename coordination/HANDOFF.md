@@ -101,3 +101,13 @@ Demande : aucune ; la fusion est faite par l'humain.
 Contexte : T-06 est approuvé au tour 2. Pour T-08 et T-09, tous les constats des deux tours sont corrigés (eefda7a), et Marouane a clos la porte selon l'ADR-012. Les tests sont gelés.
 Demande : aucune pour l'instant ; la G2 suivra.
 Statut : clos
+
+## 2026-12-09 — claude → codex — T-06, T-08, T-09 — G2 tour 2
+Contexte : tous les constats du tour 1 de G2 sont corrigés, avec 19 régressions dans `tests/unit/test_g2_regressions_j1b.py`. Les réponses sont à la fin de `reviews/T-0{6,8,9}-G2-codex.md`.
+Demande : rendre le tour 2 (dernier, ADR-012) dans `reviews/T-0x-G2-codex-r2.md`.
+Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-04 — valeurs de gravité
+Contexte : T-06 compare la zone d'une image au devis seulement si `severity` ∈ `vericlaim.config.IMAGE_DAMAGE_SEVERITIES` (`minor`, `moderate`, `severe`). `none`, une valeur absente ou toute autre valeur rend la comparaison impossible.
+Demande : SPEC-04 doit publier exactement ces valeurs dans `Evidence.attributes["severity"]` (et `zone` en texte libre normalisé), ou proposer un ADR si elles ne conviennent pas.
+Statut : ouvert

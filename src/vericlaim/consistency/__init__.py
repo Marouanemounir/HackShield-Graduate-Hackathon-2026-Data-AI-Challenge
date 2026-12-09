@@ -11,12 +11,14 @@ import re
 import unicodedata
 from collections.abc import Iterator, Sequence
 from datetime import date
+from decimal import Context, Decimal, localcontext
 from typing import Literal, cast
 
 from vericlaim.config import (
     AMOUNT_MATERIAL_GAP,
     AMOUNT_MINOR_GAP,
     CONSISTENCY_SEVERITY,
+    IMAGE_DAMAGE_SEVERITIES,
     ZONE_MIN_WORD_LENGTH,
 )
 from vericlaim.contracts import ConsistencyReport, ConsistencyStatus, Evidence, SourceType
@@ -70,14 +72,30 @@ def _as_date(value: object) -> date | None:
         return None
 
 
-def _as_amount(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
+#: Wide context: exact enough for any JSON amount, no overflow below 10**999999.
+_EXACT = Context(prec=60)
+_MATERIAL_GAP = Decimal(str(AMOUNT_MATERIAL_GAP))
+_MINOR_GAP = Decimal(str(AMOUNT_MINOR_GAP))
+
+
+def _as_amount(value: object) -> Decimal | None:
+    """Exact decimal amount; floats go through their shortest repr (``2.4`` -> ``2.4``).
+
+    Exact arithmetic keeps the strict thresholds exact (an 20 % gap is ``amount_gap``)
+    and huge integers (``10**400``) never overflow. Non-finite floats are ignored.
+    """
+    if isinstance(value, bool):
         return None
-    return float(value)
+    if isinstance(value, int):
+        return Decimal(value)
+    if isinstance(value, float) and math.isfinite(value):
+        return Decimal(repr(value))
+    return None
 
 
-def _eur(amount: float) -> str:
-    return repr(amount).removesuffix(".0")
+def _eur(amount: Decimal) -> str:
+    text = format(amount.normalize(), "f")
+    return text.removesuffix(".0")
 
 
 def _words(zone: str) -> set[str]:
@@ -153,13 +171,13 @@ def _amount_rules(evidences: Sequence[Evidence]) -> list[Finding]:
     ev, amount, gap = max(
         ((e, a, _relative_gap(dec_amount, a)) for e, a in candidates), key=lambda item: item[2]
     )
-    if gap > AMOUNT_MATERIAL_GAP:
+    if gap > _MATERIAL_GAP:
         code = "amount_mismatch"
-    elif gap > AMOUNT_MINOR_GAP:
+    elif gap > _MINOR_GAP:
         code = "amount_gap"
     else:
         return out
-    detail = "devis nul" if amount == 0 else f"écart {round(gap * 100)} %"
+    detail = "devis nul" if amount == 0 else f"écart {_percent(gap)} %"
     out.append(
         _finding(
             code,
@@ -171,11 +189,18 @@ def _amount_rules(evidences: Sequence[Evidence]) -> list[Finding]:
     return out
 
 
-def _relative_gap(declared: float, estimate: float) -> float:
+def _percent(gap: Decimal) -> str:
+    """Gap as a whole percentage, half-even rounding, without float conversion."""
+    with localcontext(_EXACT):
+        return str(int((gap * 100).to_integral_value()))
+
+
+def _relative_gap(declared: Decimal, estimate: Decimal) -> Decimal:
     """``|declared - estimate| / estimate``; a zero estimate never divides (SPEC-06 §3)."""
-    if estimate == 0:
-        return 0.0 if declared == 0 else math.inf
-    return abs(declared - estimate) / estimate
+    with localcontext(_EXACT):
+        if estimate == 0:
+            return Decimal(0) if declared == 0 else Decimal("Infinity")
+        return abs(declared - estimate) / estimate
 
 
 def _zone_rules(evidences: Sequence[Evidence]) -> list[Finding]:
@@ -189,7 +214,10 @@ def _zone_rules(evidences: Sequence[Evidence]) -> list[Finding]:
     est_ev, est_words = estimate_zones[0]
     out = []
     for ev, value in _values(evidences, SourceType.IMAGE, "zone"):
-        if not isinstance(value, str) or ev.attributes.get("severity") == "none":
+        # A missing or unknown severity makes the comparison impossible (SPEC-06 §3).
+        if not isinstance(value, str) or ev.attributes.get("severity") not in (
+            IMAGE_DAMAGE_SEVERITIES
+        ):
             continue
         if not (_words(value) & est_words):
             out.append(

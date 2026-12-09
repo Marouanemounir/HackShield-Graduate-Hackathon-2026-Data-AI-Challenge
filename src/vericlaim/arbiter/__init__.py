@@ -6,12 +6,13 @@ It never opens a file. Rules R1..R6 are applied in order; the first that matches
 
 from __future__ import annotations
 
+import math
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
-from vericlaim.arbiter.citations import CitationIssue, clause_evidence_id, validate_citations
+from vericlaim.arbiter.citations import CitationIssue, validate_citations
 from vericlaim.config import (
     DAMAGE_IMAGE_REQUIRED_FOR,
     EXPLAINER_MAX_ATTEMPTS,
@@ -86,6 +87,21 @@ def _risk_from_score(score: float) -> FraudRisk:
     return "low"
 
 
+def usable_amount(value: object) -> float | None:
+    """A finite, non-negative EUR amount, or ``None`` if the attribute is unusable.
+
+    Evidence attributes are free-form at contract level: booleans, strings, huge integers
+    (``10**400``) or non-finite floats are rejected instead of raising (SPEC-08 §3).
+    """
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    try:
+        amount = float(value)
+    except OverflowError:
+        return None
+    return amount if math.isfinite(amount) and amount >= 0 else None
+
+
 class _Facts:
     """Read-only view of the store, by source type and attribute key."""
 
@@ -97,25 +113,28 @@ class _Facts:
         return None if ev is None else ev.attributes.get(key)
 
     def present(self, *ids: str) -> list[str]:
-        """Citable ids (evidence ids or clause ids) whose evidence exists, in order."""
+        """Candidate citations that pass the 3-level validator, in order, without duplicates.
+
+        Validation happens *before* a rule is chosen: a clause that cannot be published
+        (bad format, missing evidence) never counts as the rule's clause (SPEC-08 §3).
+        """
         out: list[str] = []
         for cid in ids:
-            target = clause_evidence_id(cid) if cid.startswith("C-") else cid
-            if self.store.has(target) and cid not in out:
+            if cid not in out and not validate_citations([cid], self.store):
                 out.append(cid)
         return out
 
     def estimates(self) -> list[tuple[Evidence, float]]:
         found = []
         for ev in self.store.evidences:
-            value = ev.attributes.get("amount_eur")
-            if (
-                ev.source_type is SourceType.PDF
-                and isinstance(value, int | float)
-                and not isinstance(value, bool)
-            ):
-                found.append((ev, float(value)))
+            if ev.source_type is SourceType.PDF:
+                amount = usable_amount(ev.attributes.get("amount_eur"))
+                if amount is not None:
+                    found.append((ev, amount))
         return found
+
+    def deductible(self) -> float | None:
+        return usable_amount(self.attr("ev-policy-deductible", "deductible_eur"))
 
     def exclusion_clauses(self) -> list[str]:
         return [
@@ -176,8 +195,8 @@ def _rules(facts: _Facts, upstream: Sequence[ErrorState]) -> _Draft:
     score = store.fraud.score
     incident_type = str(facts.attr("ev-form-incident-type", "incident_type") or "inconnu")
 
-    # R1 — policy evidence missing.
-    if not all(store.has(i) for i in _POLICY_IDS):
+    # R1 — policy evidence missing or unusable (deductible that is not a usable amount).
+    if not all(store.has(i) for i in _POLICY_IDS) or facts.deductible() is None:
         return _Draft(
             rule="R1",
             decision=CoverageDecision.UNDETERMINED,
@@ -186,7 +205,8 @@ def _rules(facts: _Facts, upstream: Sequence[ErrorState]) -> _Draft:
                 "ev-form-incident-date", "ev-form-incident-type", "ev-form-attachments", "C-03"
             ),
             explanation=(
-                "Les informations de la police sont incomplètes : la couverture ne peut pas "
+                "Les informations de la police sont incomplètes ou inexploitables : la "
+                "couverture ne peut pas "
                 "être évaluée. Le dossier est transmis en revue humaine."
             ),
             fraud_risk="unknown",
@@ -283,8 +303,7 @@ def _rules(facts: _Facts, upstream: Sequence[ErrorState]) -> _Draft:
 
     # R6 — covered.
     est_ev, est_amount = min(facts.estimates(), key=lambda item: item[1])
-    raw_deductible = facts.attr("ev-policy-deductible", "deductible_eur")
-    deductible = float(raw_deductible) if isinstance(raw_deductible, int | float) else 0.0
+    deductible = facts.deductible() or 0.0  # usable: checked by R1
     eligible = max(0.0, est_amount - deductible)
     draft = _Draft(
         rule="R6",
@@ -321,6 +340,18 @@ def _rules(facts: _Facts, upstream: Sequence[ErrorState]) -> _Draft:
             facts, "La confiance dans certaines preuves est insuffisante.", [], score, weak
         )
     return draft
+
+
+def _proposal(raw: object) -> tuple[str, list[str]] | None:
+    """Structural check of an explainer answer: ``(text, [citation, ...])`` or ``None``."""
+    if not isinstance(raw, tuple | list) or len(raw) != 2:
+        return None
+    text, citations = raw
+    if not isinstance(text, str) or not isinstance(citations, list | tuple):
+        return None
+    if not all(isinstance(c, str) for c in citations):
+        return None
+    return text, list(citations)
 
 
 def _neutral(text: str) -> bool:
@@ -374,18 +405,24 @@ def decide(
     rejected: list[CitationIssue] = []
     # fraud_review always publishes the fixed R4 template (SPEC-08, REQ-5).
     if explainer is not None and draft.route is not Route.FRAUD_REVIEW:
+        # Free text is only publishable when no fraud signal exists (fraud_risk "low"):
+        # a medium/high score can never be turned into a conclusion by the explainer.
+        free_text_allowed = draft.fraud_risk == "low"
         accepted: str | None = None
         while attempts < EXPLAINER_MAX_ATTEMPTS and accepted is None:
             attempts += 1
             try:
-                text, proposed = explainer.explain(decision, store)
+                answer = _proposal(explainer.explain(decision, store))
             except Exception:
                 break
+            if answer is None:
+                continue  # malformed answer: retry, no citation_invalid
+            text, proposed = answer
             issues = validate_citations(proposed, store)
             if issues:
                 rejected.extend(issues)
                 continue
-            if _neutral(text) and set(draft.citations) <= set(proposed):
+            if free_text_allowed and _neutral(text) and set(draft.citations) <= set(proposed):
                 accepted = text.strip()
                 draft.citations = list(dict.fromkeys([*draft.citations, *proposed]))
         if accepted is not None:
@@ -409,5 +446,6 @@ __all__ = [
     "Explainer",
     "FraudRisk",
     "decide",
+    "usable_amount",
     "validate_citations",
 ]

@@ -55,6 +55,7 @@ DocumentSpecialist: Any = _document_specialist_class()
 logger = logging.getLogger("vericlaim")
 
 _AFTER_INGEST = ("specialists", "consistency", "fraud", "arbiter", "letter")
+_BUSINESS_STEPS = ("consistency", "fraud", "arbiter", "letter")
 
 
 class FraudScorer(Protocol):
@@ -95,6 +96,7 @@ class _Tracer:
     def __init__(self, claim_id: str) -> None:
         self.claim_id = claim_id
         self.steps: list[StepTrace] = []
+        self.store: EvidenceStore | None = None  # last validated store, kept on failure
 
     def add(
         self, step: str, status: str, started: float, attempts: int = 1, detail: str = ""
@@ -121,7 +123,9 @@ class _Tracer:
         )
 
 
-def _declared_id(raw: Mapping[str, Any]) -> str | None:
+def _declared_id(raw: object) -> str | None:
+    if not isinstance(raw, Mapping):
+        return None
     value = raw.get("claim_id")
     return value if isinstance(value, str) and value else None
 
@@ -202,6 +206,17 @@ class Pipeline:
         tracer = _Tracer(claim_id)
 
         started = time.perf_counter()
+        if not isinstance(raw, Mapping):
+            # A non-object row (null, list, number) is an unusable claim, not a crash.
+            tracer.add("ingest", "invalid_input", started, detail="dossier non objet")
+            for step in _AFTER_INGEST:
+                tracer.add(step, "skipped", time.perf_counter())
+            invalid = SpecialistError(
+                state=ErrorState.INVALID_INPUT,
+                message="le dossier n'est pas un objet JSON",
+                source_ref="claims.json",
+            )
+            return self._rejected(claim_id, [invalid], tracer)
         ingested = ingest_claim(raw, base_dir=base_dir, policies=policies)
         errors: list[SpecialistError] = list(ingested.errors)
         if ingested.context is None:
@@ -234,6 +249,35 @@ class Pipeline:
                 seen.add(ev.evidence_id)
                 evidences.append(ev)
 
+        return self._decide(claim_id, evidences, errors, tracer)
+
+    def _decide(
+        self,
+        claim_id: str,
+        evidences: list[Evidence],
+        errors: list[SpecialistError],
+        tracer: _Tracer,
+    ) -> ClaimOutcome:
+        """Steps after the specialists; any unexpected failure still yields an outcome."""
+        started = time.perf_counter()
+        try:
+            return self._finish(claim_id, evidences, errors, tracer)
+        except Exception as exc:  # REQ-6: the graph always goes to the end
+            done = {t.step for t in tracer.steps}
+            step = next((s for s in _BUSINESS_STEPS if s not in done), "letter")
+            store = tracer.store
+            tracer.add(step, "error", started, detail=f"exception {type(exc).__name__}")
+            for later in _BUSINESS_STEPS[_BUSINESS_STEPS.index(step) + 1 :]:
+                tracer.add(later, "skipped", time.perf_counter())
+            return self._failed(claim_id, errors, tracer, store)
+
+    def _finish(
+        self,
+        claim_id: str,
+        evidences: list[Evidence],
+        errors: list[SpecialistError],
+        tracer: _Tracer,
+    ) -> ClaimOutcome:
         started = time.perf_counter()
         consistency, _ = audit(evidences)
         tracer.add("consistency", "ok", started, detail=consistency.status.value)
@@ -251,6 +295,7 @@ class Pipeline:
         store = EvidenceStore(
             claim_id=claim_id, evidences=evidences, fraud=fraud, consistency=consistency
         )
+        tracer.store = store
         # The arbiter only ever sees a revalidated snapshot (SPEC-00 §6).
         snapshot = EvidenceStore.model_validate_json(store.model_dump_json())
 
@@ -269,6 +314,46 @@ class Pipeline:
             decision=verdict.decision,
             fraud_risk=verdict.fraud_risk,
             rule=verdict.rule,
+            store=store,
+            letter=letter,
+            trace=tracer.steps,
+            specialist_errors=errors,
+        )
+
+    def _failed(
+        self,
+        claim_id: str,
+        errors: list[SpecialistError],
+        tracer: _Tracer,
+        store: EvidenceStore | None,
+    ) -> ClaimOutcome:
+        """Rule RX: an internal step failed; no decision, no citation, human review."""
+        states = list(dict.fromkeys([*_states(errors), ErrorState.NEEDS_HUMAN_REVIEW]))
+        decision = Decision(
+            claim_id=claim_id,
+            decision=CoverageDecision.UNDETERMINED,
+            route=Route.HUMAN_REVIEW,
+            fraud_score=0.0,
+            eligible_amount_eur=None,
+            citations=[],
+            confidence=0.0,
+            needs_human_review=True,
+            explanation=(
+                "Une étape du traitement automatique a échoué : aucune décision n'est prise, "
+                "le dossier est transmis en revue humaine."
+            ),
+            error_states=states,
+        )
+        letter = (
+            f"Objet : votre déclaration de sinistre {claim_id}\n\n"
+            "Votre dossier est transmis à un gestionnaire pour examen. "
+            "Il vous contactera prochainement.\n"
+        )
+        return ClaimOutcome(
+            claim_id=claim_id,
+            decision=decision,
+            fraud_risk="unknown",
+            rule="RX",
             store=store,
             letter=letter,
             trace=tracer.steps,
@@ -312,6 +397,8 @@ class Pipeline:
     async def process_dataset(self, dataset_dir: Path) -> list[ClaimOutcome]:
         policies = load_policies(dataset_dir / "policies.json")
         raw_claims = json.loads((dataset_dir / "claims.json").read_text(encoding="utf-8"))
+        if not isinstance(raw_claims, list):
+            raise ValueError("claims.json doit contenir une liste de dossiers")
         taken = {cid for raw in raw_claims if (cid := _declared_id(raw))}
         outcomes = []
         for position, raw in enumerate(raw_claims, start=1):

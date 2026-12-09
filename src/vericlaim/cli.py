@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -18,24 +20,66 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="traiter un jeu de dossiers")
     run.add_argument("dataset", type=Path, help="dossier contenant claims.json et policies.json")
     run.add_argument("--out", type=Path, default=Path("results"), help="dossier de sortie")
+    run.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="autoriser l'écriture dans un dossier de sortie non vide",
+    )
     return parser
 
 
-def _run(dataset: Path, out: Path) -> int:
+SUMMARY = "summary.json"
+
+
+def _safe_stem(claim_id: str) -> str:
+    """File-system safe stem: no separator, no traversal, never empty."""
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", claim_id).strip("._")
+    return stem or "dossier"
+
+
+def _claim_file(claim_id: str, position: int, written: set[str]) -> str:
+    """First free name among ``<id>.json``, ``<id>--<pos>.json``, ``<id>--<pos>-<k>.json``.
+
+    ``summary.json`` is reserved and a name already written during this run is never reused,
+    so no claim file is ever overwritten (SPEC-09 §3).
+    """
+    stem = _safe_stem(claim_id)
+    candidates = [f"{stem}.json", f"{stem}--{position:03d}.json"]
+    k = 2
+    while True:
+        for name in candidates:
+            if name != SUMMARY and name not in written:
+                written.add(name)
+                return name
+        candidates = [f"{stem}--{position:03d}-{k}.json"]
+        k += 1
+
+
+def _run(dataset: Path, out: Path, overwrite: bool = False) -> int:
     from vericlaim import orchestrator
 
+    if out.exists() and (not out.is_dir() or (any(out.iterdir()) and not overwrite)):
+        print(
+            f"erreur : {out} existe et n'est pas un dossier vide ; "
+            "utilisez --overwrite pour écrire dedans.",
+            file=sys.stderr,
+        )
+        return 2
+    if (out / SUMMARY).exists() and not (out / SUMMARY).is_file():
+        print(f"erreur : {out / SUMMARY} n'est pas un fichier.", file=sys.stderr)
+        return 2
     pipeline = orchestrator.Pipeline(orchestrator.contract_index_for(dataset))
     outcomes = asyncio.run(pipeline.process_dataset(dataset))
     out.mkdir(parents=True, exist_ok=True)
     summary = []
     written: set[str] = set()
     for position, outcome in enumerate(outcomes, start=1):
-        # One file per claim, never overwritten (duplicate declared ids, SPEC-09 §3).
-        name = f"{outcome.claim_id}.json"
-        if name in written:
-            name = f"{outcome.claim_id}--{position:03d}.json"
-        written.add(name)
-        (out / name).write_text(outcome.model_dump_json(indent=2), encoding="utf-8")
+        name = _claim_file(outcome.claim_id, position, written)
+        target = out / name
+        if target.exists() and not target.is_file():
+            print(f"erreur : {target} n'est pas un fichier.", file=sys.stderr)
+            return 2
+        target.write_text(outcome.model_dump_json(indent=2), encoding="utf-8")
         summary.append(
             {
                 "claim_id": outcome.claim_id,
@@ -46,9 +90,7 @@ def _run(dataset: Path, out: Path) -> int:
                 "citations": list(outcome.decision.citations),
             }
         )
-    (out / "summary.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    (out / SUMMARY).write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"{'dossier':<14}{'décision':<14}{'route':<14}{'risque':<9}citations")
     for row in summary:
         print(
@@ -61,7 +103,7 @@ def _run(dataset: Path, out: Path) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "run":
-        return _run(args.dataset, args.out)
+        return _run(args.dataset, args.out, args.overwrite)
     return 0
 
 

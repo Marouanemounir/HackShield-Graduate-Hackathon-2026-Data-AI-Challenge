@@ -125,7 +125,13 @@ EXPLANATION_FORBIDDEN_TERMS: Final[tuple[str, ...]] = (
     "malhonn",
     "suspect",
     "preuve de",
+    "culpab",
+    "coupable",
 )
+
+#: Image severities (SPEC-04) that mean visible damage; any other value, or none, makes
+#: the zone comparison impossible (SPEC-06 §3).
+IMAGE_DAMAGE_SEVERITIES: Final[frozenset[str]] = frozenset({"minor", "moderate", "severe"})
 
 # --- SPEC-09 Orchestrator ----------------------------------------------------------------
 
