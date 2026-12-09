@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import json
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -140,17 +141,23 @@ async def test_ac5_clm002_has_no_repair_document() -> None:
 
 @pytest.mark.parametrize(
     ("incident_date", "expected"),
-    [("2027-01-05", False), ("2026-12-31", True)],
+    [
+        ("2025-12-31", False),
+        ("2026-01-01", True),
+        ("2026-12-31", True),
+        ("2027-01-05", False),
+    ],
 )
 async def test_ac6_period_boundary_is_inclusive(incident_date: str, expected: bool) -> None:
     ev = by_id(await run(make_ctx("CLM-SYN-001", incident_date=incident_date)))
     period = ev["ev-policy-period"]
     assert period.attributes["incident_within_period"] is expected
-    if not expected:
-        # REQ-4: the sentence must say the incident is outside the period.
-        assert any(
-            w in period.claim.lower() for w in ("hors", "en dehors", "pas dans", "n'est pas")
-        )
+    if expected:
+        assert "pendant la période" in period.claim
+        assert "en dehors de la période" not in period.claim
+    else:
+        assert "en dehors de la période" in period.claim
+        assert "pendant la période" not in period.claim
 
 
 async def test_ac7_missing_policy_gives_invalid_input_with_policy_id() -> None:
@@ -170,7 +177,7 @@ async def test_ac8_reporting_delay_days() -> None:
     assert "ev-form-declared-at" in ev
     attrs = ev["ev-form-declared-at"].attributes
     assert attrs["reporting_delay_days"] == 3
-    assert attrs["declared_at"].startswith("2026-11-20")
+    assert datetime.fromisoformat(attrs["declared_at"]) == datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
 
 
 async def test_ac9_two_runs_are_equal_and_ordered() -> None:
@@ -179,17 +186,38 @@ async def test_ac9_two_runs_are_equal_and_ordered() -> None:
     second = await run(ctx)
     assert first.status is SpecialistStatus.OK
     assert first.evidences
-    assert first.evidences == second.evidences
+    assert first.model_dump(exclude={"duration_ms"}) == second.model_dump(exclude={"duration_ms"})
     assert [e.evidence_id for e in first.evidences] == [e.evidence_id for e in second.evidences]
 
 
-async def test_ac10_no_file_access_with_missing_base_dir() -> None:
-    reference = await run(make_ctx("CLM-SYN-001"))
+async def test_ac10_no_file_access_during_run(monkeypatch: pytest.MonkeyPatch) -> None:
     ghost = REPO_ROOT / "does" / "not" / "exist"
     assert not ghost.exists()
-    result = await run(make_ctx("CLM-SYN-001", base_dir=ghost))
-    assert result.status is SpecialistStatus.OK
-    assert len(result.evidences) == 7
+    # Build every context BEFORE neutralising file access.
+    ctx_ref = make_ctx("CLM-SYN-001")
+    ctx_ghost = make_ctx("CLM-SYN-001", base_dir=ghost)
+
+    def forbidden(*_args: object, **_kwargs: object) -> Any:
+        raise AssertionError("REQ-5: the form agent must not read any file")
+
+    monkeypatch.setattr(builtins, "open", forbidden)
+    monkeypatch.setattr(Path, "open", forbidden)
+    monkeypatch.setattr(Path, "read_text", forbidden)
+    monkeypatch.setattr(Path, "read_bytes", forbidden)
+    reference = await run(ctx_ref)
+    result = await run(ctx_ghost)
+    monkeypatch.undo()
+
+    for res in (reference, result):
+        assert res.status is SpecialistStatus.OK
+        assert len(res.evidences) == 7
+        ev = by_id(res)
+        assert set(ev) == FORM_IDS_BASE | POLICY_IDS
+        assert ev["ev-form-incident-date"].attributes["incident_date"] == "2026-11-17"
+        assert ev["ev-form-declared-amount"].attributes["amount_eur"] == 1850.0
+        assert ev["ev-policy-period"].attributes["incident_within_period"] is True
+        assert ev["ev-policy-coverage"].attributes["incident_type_covered"] is True
+        assert ev["ev-policy-deductible"].attributes["deductible_eur"] == 300.0
     assert result.evidences == reference.evidences
 
 
@@ -205,6 +233,46 @@ async def test_ac11_evidences_build_a_schema_valid_store(claim_id: str) -> None:
     assert len(store.evidences) == 7
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     jsonschema.validate(store.model_dump(mode="json"), schema)
+
+
+async def test_ac13_collision_with_glass_only_policy_is_not_covered() -> None:
+    ctx = make_ctx("CLM-SYN-001")
+    assert ctx.policy is not None
+    glass_only = ctx.policy.model_copy(update={"coverage": ["glass"]})
+    ev = by_id(await run(ctx.model_copy(update={"policy": glass_only})))
+    cov = ev["ev-policy-coverage"].attributes
+    assert cov["required_coverage"] == "collision_damage"
+    assert cov["coverage"] == ["glass"]
+    assert cov["incident_type_covered"] is False
+
+
+EXPECTED_REFS_AND_KEYS: dict[str, tuple[str, set[str]]] = {
+    "ev-form-incident-date": ("claim#/incident/date", {"incident_date"}),
+    "ev-form-incident-type": ("claim#/incident/type", {"incident_type", "description"}),
+    "ev-form-declared-amount": ("claim#/estimated_amount_eur", {"amount_eur"}),
+    "ev-form-attachments": (
+        "claim#/attachments",
+        {"n_image", "n_document", "n_audio", "has_damage_image", "has_repair_document"},
+    ),
+    "ev-policy-period": (
+        "policy:POL-SYN-AUTO-001#effective_dates",
+        {"effective_from", "effective_to", "incident_within_period", "days_since_policy_start"},
+    ),
+    "ev-policy-coverage": (
+        "policy:POL-SYN-AUTO-001#coverage",
+        {"coverage", "required_coverage", "incident_type_covered"},
+    ),
+    "ev-policy-deductible": ("policy:POL-SYN-AUTO-001#deductible_eur", {"deductible_eur"}),
+}
+
+
+async def test_ac14_source_refs_and_attribute_keys_are_exact() -> None:
+    result = await run(make_ctx("CLM-SYN-001"))
+    ev = by_id(result)
+    assert set(ev) == set(EXPECTED_REFS_AND_KEYS)
+    for evidence_id, (source_ref, keys) in EXPECTED_REFS_AND_KEYS.items():
+        assert ev[evidence_id].source_ref == source_ref, evidence_id
+        assert set(ev[evidence_id].attributes) == keys, evidence_id
 
 
 def test_ac12_form_specialist_satisfies_specialist_protocol() -> None:

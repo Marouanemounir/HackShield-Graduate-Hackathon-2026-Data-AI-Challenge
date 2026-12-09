@@ -46,7 +46,9 @@ class ContractIndex:
     def get(self, clause_id: str) -> Clause | None:
         raise NotImplementedError("T-05")
 
-    def search(self, query: str, k: int = 3) -> list[ScoredClause]:
+    def search(
+        self, query: str, k: int = 3, seek_exclusions: bool | None = None
+    ) -> list[ScoredClause]:
         raise NotImplementedError("T-05")
 
 
