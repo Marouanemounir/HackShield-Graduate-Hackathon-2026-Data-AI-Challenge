@@ -17,7 +17,14 @@ from typing import Literal, Protocol
 from pydantic import Field
 from rank_bm25 import BM25Okapi
 
-from vericlaim.config import INCIDENT_COVERAGE, NEGATION_TERMS, RRF_K, STOP_WORDS
+from vericlaim.config import (
+    CONTRACT_SEARCH_K,
+    CONTRACT_TOP_K_PER_QUERY,
+    INCIDENT_COVERAGE,
+    NEGATION_TERMS,
+    RRF_K,
+    STOP_WORDS,
+)
 from vericlaim.contracts import (
     ClaimContext,
     ErrorState,
@@ -35,6 +42,7 @@ Polarity = Literal["inclusion", "exclusion", "procedure"]
 RetrievalMode = Literal["hybrid", "bm25"]
 
 _CLAUSE_HEADER = re.compile(r"^## Clause (C-\d{2})\s*-\s*(.+?)\s*$", re.MULTILINE)
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})", re.MULTILINE)
 _TOKEN = re.compile(r"[a-z0-9]+")
 
 #: Fixed queries issued for every claim, after the incident query (SPEC-05 §3).
@@ -75,8 +83,34 @@ def tokenize(text: str) -> list[str]:
     return [t for t in _TOKEN.findall(text.lower()) if t not in STOP_WORDS]
 
 
+def _fenced_spans(markdown: str) -> list[tuple[int, int]]:
+    """Offsets of fenced code blocks (an unclosed fence runs to the end of the text)."""
+    spans: list[tuple[int, int]] = []
+    opener: re.Match[str] | None = None
+    for fence in _FENCE.finditer(markdown):
+        if opener is None:
+            opener = fence
+        elif fence.group(1)[0] == opener.group(1)[0] and len(fence.group(1)) >= len(
+            opener.group(1)
+        ):
+            spans.append((opener.start(), fence.end()))
+            opener = None
+    if opener is not None:
+        spans.append((opener.start(), len(markdown)))
+    return spans
+
+
 def parse_clauses(markdown: str) -> tuple[Clause, ...]:
-    headers = list(_CLAUSE_HEADER.finditer(markdown))
+    """Split on ``## Clause C-xx - title`` headings, ignoring look-alikes in code blocks.
+
+    Line endings are kept as in the source; only leading/trailing whitespace is stripped.
+    """
+    spans = _fenced_spans(markdown)
+    headers = [
+        m
+        for m in _CLAUSE_HEADER.finditer(markdown)
+        if not any(start <= m.start() < end for start, end in spans)
+    ]
     clauses: list[Clause] = []
     for i, match in enumerate(headers):
         end = headers[i + 1].start() if i + 1 < len(headers) else len(markdown)
@@ -132,7 +166,8 @@ class ContractIndex:
     def from_markdown(cls, path: Path, encoder: Encoder | None = None) -> ContractIndex:
         if not path.is_file():
             raise ValueError(f"contract file not found: {path}")
-        clauses = parse_clauses(path.read_text(encoding="utf-8"))
+        # Decode bytes ourselves: read_text() would normalise CRLF and alter cited text.
+        clauses = parse_clauses(path.read_bytes().decode("utf-8"))
         if not clauses:
             raise ValueError(f"no '## Clause C-xx' section found in {path}")
         return cls(clauses, encoder=encoder, source_name=path.name)
@@ -149,7 +184,7 @@ class ContractIndex:
         return order
 
     def search(
-        self, query: str, k: int = 3, seek_exclusions: bool | None = None
+        self, query: str, k: int = CONTRACT_SEARCH_K, seek_exclusions: bool | None = None
     ) -> list[ScoredClause]:
         """Rank every clause and return the top ``k``.
 
@@ -189,13 +224,26 @@ class ContractSpecialist:
 
     name = "contract"
 
-    def __init__(self, index: ContractIndex, k: int = 2) -> None:
+    def __init__(self, index: ContractIndex, k: int = CONTRACT_TOP_K_PER_QUERY) -> None:
         self.index = index
         self.k = k
 
     def queries(self, ctx: ClaimContext) -> tuple[str, ...]:
         incident = ctx.claim.incident
         return (f"{incident.type} {incident.description}", *STANDARD_QUERIES)
+
+    def _retrieve(self, ctx: ClaimContext) -> dict[str, tuple[int, list[int]]]:
+        """Best rank and query indices of every clause retrieved for ``ctx``."""
+        # q1 targets exclusions when the incident type has no matching coverage (SPEC-05 §3).
+        uncovered_type = INCIDENT_COVERAGE.get(ctx.claim.incident.type) is None
+        best: dict[str, tuple[int, list[int]]] = {}
+        for qi, query in enumerate(self.queries(ctx)):
+            seek = True if (qi == 0 and uncovered_type) else None
+            for hit in self.index.search(query, k=self.k, seek_exclusions=seek):
+                cid = hit.clause.clause_id
+                rank, qs = best.get(cid, (hit.rank, []))
+                best[cid] = (min(rank, hit.rank), [*qs, qi])
+        return best
 
     async def run(self, ctx: ClaimContext) -> SpecialistResult:
         started = time.perf_counter()
@@ -212,16 +260,12 @@ class ContractSpecialist:
                 ],
                 duration_ms=(time.perf_counter() - started) * 1000,
             )
-        # q1 targets exclusions when the incident type has no matching coverage (SPEC-05 §3).
-        incident_type = ctx.claim.incident.type
-        uncovered_type = INCIDENT_COVERAGE.get(incident_type) is None
-        best: dict[str, tuple[int, list[int]]] = {}
-        for qi, query in enumerate(self.queries(ctx)):
-            seek = True if (qi == 0 and uncovered_type) else None
-            for hit in self.index.search(query, k=self.k, seek_exclusions=seek):
-                cid = hit.clause.clause_id
-                rank, qs = best.get(cid, (hit.rank, []))
-                best[cid] = (min(rank, hit.rank), [*qs, qi])
+        mode_before = self.index.retrieval_mode
+        best = self._retrieve(ctx)
+        if self.index.retrieval_mode != mode_before:
+            # The encoder failed mid-claim: redo every query in BM25 so that the ranks and
+            # the declared retrieval_mode describe one and the same computation.
+            best = self._retrieve(ctx)
         evidences = []
         for cid in sorted(best):
             clause = self.index.get(cid)

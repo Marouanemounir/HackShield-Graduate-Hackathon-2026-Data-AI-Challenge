@@ -14,7 +14,12 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
-from vericlaim.config import AUTO_INCIDENT_TYPES, DAMAGE_IMAGE_REQUIRED_FOR, INCIDENT_TYPE_KEYWORDS
+from vericlaim.config import (
+    AUTO_INCIDENT_TYPES,
+    DAMAGE_IMAGE_REQUIRED_FOR,
+    INCIDENT_TYPE_KEYWORDS,
+    REPAIR_DOCUMENT_KINDS,
+)
 from vericlaim.contracts import (
     AttachmentKind,
     Claim,
@@ -88,9 +93,28 @@ def _normalise(raw: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any] |
             data["incident"] = incident
     data.pop("domain", None)
     attachments = data.get("attachments", [])
-    if isinstance(attachments, list):
-        data["attachments"] = [a.get("path") if isinstance(a, Mapping) else a for a in attachments]
+    if isinstance(attachments, list):  # format B entries are {type, path}; keep bad ones as-is
+        data["attachments"] = [
+            a["path"] if isinstance(a, Mapping) and isinstance(a.get("path"), str) else a
+            for a in attachments
+        ]
     return data, embedded
+
+
+def _rejected(
+    claim_id: str | None,
+    errors: list[SpecialistError],
+    warnings: list[str],
+    checks: list[AttachmentCheck] | None = None,
+) -> IngestResult:
+    return IngestResult(
+        claim_id=claim_id,
+        context=None,
+        attachments=checks or [],
+        missing_documents=[],
+        errors=errors,
+        warnings=warnings,
+    )
 
 
 def _check_attachment(path: str, base_dir: Path, root: Path) -> AttachmentCheck:
@@ -130,10 +154,31 @@ def ingest_claim(
     out_of_domain = "domain" in raw and raw.get("domain") != "auto"
 
     # Attachments are checked before building the Claim so that rejected ones are excluded.
-    declared = data.get("attachments") or []
-    checks = [
-        _check_attachment(str(p), base_dir, root) for p in declared if isinstance(p, str) and p
-    ]
+    declared = data.get("attachments", [])
+    if declared is None:
+        declared = []
+    if not isinstance(declared, list):
+        errors.append(
+            _error(
+                ErrorState.INVALID_INPUT,
+                f"dossier non normalisable : attachments doit être une liste "
+                f"(reçu {type(declared).__name__})",
+                source_ref="claim#/attachments",
+            )
+        )
+        return _rejected(claim_id, errors, warnings)
+    checks: list[AttachmentCheck] = []
+    for i, entry in enumerate(declared):
+        if not isinstance(entry, str) or not entry:
+            errors.append(
+                _error(
+                    ErrorState.INVALID_INPUT,
+                    f"pièce jointe n°{i} sans chemin exploitable : {entry!r}",
+                    source_ref=f"claim#/attachments/{i}",
+                )
+            )
+            continue
+        checks.append(_check_attachment(entry, base_dir, root))
     for check in checks:
         if check.status != "ok":
             errors.append(
@@ -154,16 +199,21 @@ def ingest_claim(
                 ErrorState.INVALID_INPUT, f"dossier non normalisable, champs invalides : {fields}"
             )
         )
-        return IngestResult(
-            claim_id=claim_id,
-            context=None,
-            attachments=checks,
-            missing_documents=[],
-            errors=errors,
-            warnings=warnings,
-        )
+        return _rejected(claim_id, errors, warnings, checks)
 
     policy = (policies or {}).get(claim.policy_id)
+    embedded_id = embedded.get("policy_id") if embedded is not None else None
+    if embedded is not None and embedded_id != claim.policy_id:
+        # Never attach another policy's coverage or deductible to this claim.
+        errors.append(
+            _error(
+                ErrorState.INVALID_INPUT,
+                f"identifiants de police contradictoires : policy_id={claim.policy_id!r}, "
+                f"police jointe={embedded_id!r}",
+                source_ref="claim#/policy/policy_id",
+            )
+        )
+        embedded = None
     if policy is None and embedded is not None:
         try:
             policy = Policy.model_validate(embedded)
@@ -182,7 +232,7 @@ def ingest_claim(
     missing: list[MissingDocument] = []
     if claim.incident.type in DAMAGE_IMAGE_REQUIRED_FOR and "image" not in kinds:
         missing.append("damage_image")
-    if not kinds & {"pdf", "text"}:
+    if not kinds & REPAIR_DOCUMENT_KINDS:
         missing.append("repair_document")
     if missing:
         errors.append(

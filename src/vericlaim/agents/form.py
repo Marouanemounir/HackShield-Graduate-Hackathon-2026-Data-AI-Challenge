@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from datetime import UTC
 
-from vericlaim.config import INCIDENT_COVERAGE
+from vericlaim.config import INCIDENT_COVERAGE, REPAIR_DOCUMENT_KINDS
 from vericlaim.contracts import (
     ClaimContext,
     ErrorState,
@@ -52,12 +52,18 @@ class FormSpecialist:
         )
 
 
+def _eur(amount: float) -> str:
+    """Exact, shortest round-trip rendering of an amount (no rounding, no trailing ``.0``)."""
+    text = repr(float(amount))
+    return text.removesuffix(".0")
+
+
 def _form_evidences(ctx: ClaimContext) -> list[Evidence]:
     claim = ctx.claim
     incident = claim.incident
     kinds = [a.kind for a in claim.attachments]
     n_image = kinds.count("image")
-    n_document = kinds.count("pdf") + kinds.count("text")
+    n_document = sum(1 for k in kinds if k in REPAIR_DOCUMENT_KINDS)
     n_audio = kinds.count("audio")
     out = [
         Evidence(
@@ -80,7 +86,7 @@ def _form_evidences(ctx: ClaimContext) -> list[Evidence]:
             evidence_id="ev-form-declared-amount",
             source_type=_FORM,
             source_ref="claim#/estimated_amount_eur",
-            claim=f"Le montant déclaré par l'assuré est de {claim.estimated_amount_eur:g} EUR.",
+            claim=f"Le montant déclaré par l'assuré est de {_eur(claim.estimated_amount_eur)} EUR.",
             confidence=1.0,
             attributes={"amount_eur": float(claim.estimated_amount_eur)},
         ),
@@ -187,7 +193,7 @@ def _policy_evidences(ctx: ClaimContext) -> list[Evidence]:
             source_ref=f"policy:{policy.policy_id}#deductible_eur",
             claim=(
                 f"La franchise de la police {policy.policy_id} est de "
-                f"{policy.deductible_eur:g} EUR."
+                f"{_eur(policy.deductible_eur)} EUR."
             ),
             confidence=1.0,
             attributes={"deductible_eur": float(policy.deductible_eur)},

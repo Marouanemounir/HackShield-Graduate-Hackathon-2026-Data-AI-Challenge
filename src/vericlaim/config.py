@@ -41,6 +41,10 @@ INCIDENT_TYPE_KEYWORDS: Final[dict[str, tuple[str, ...]]] = {
     "collision": ("choc", "collision", "accroch", "impact", "heurt", "crash"),
 }
 
+#: Attachment kinds that count as a repair document (estimate / invoice), shared by
+#: ingestion (required documents) and the form agent (attachment inventory).
+REPAIR_DOCUMENT_KINDS: Final[frozenset[str]] = frozenset({"pdf", "text"})
+
 # --- SPEC-02 Form agent ----------------------------------------------------------------
 
 #: Policy coverage key required for each incident type (None = no matching coverage).
@@ -59,6 +63,12 @@ INCIDENT_COVERAGE: Final[dict[str, str | None]] = {
 
 #: Reciprocal Rank Fusion constant (Cormack et al., 2009).
 RRF_K: Final[int] = 60
+
+#: Default number of clauses returned by ``ContractIndex.search``.
+CONTRACT_SEARCH_K: Final[int] = 3
+
+#: Clauses kept per query by the contract specialist (4 queries -> at most 8 evidences).
+CONTRACT_TOP_K_PER_QUERY: Final[int] = 2
 
 #: Query terms that signal the user is asking about an exclusion or a negation.
 NEGATION_TERMS: Final[frozenset[str]] = frozenset({"without", "excluded", "exclusion", "not", "no"})
