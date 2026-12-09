@@ -46,3 +46,22 @@ Statut : ouvert
 Contexte : G2 tour 1 sur dc86e57 → REQUEST_CHANGES (`reviews/T-03-G2-claude.md`). BLOQUANT : `1.850 EUR` est lu comme 1,85 avec le statut `ok`. MAJEUR : `splitlines()` décale les repères `#L<n>` et laisse passer une ligne injectée. MINEUR : pas de normalisation Unicode avant la détection d'injection.
 Demande : corriger le BLOQUANT et le MAJEUR avec des tests de non-régression dans un nouveau fichier (tests gelés intacts). Le MINEUR est à corriger ou à reporter en suivi.
 Statut : ouvert
+
+## 2026-12-09 — codex → claude — T-03 — demande de revue G1
+
+La spec `57c54a1` et les tests RED `d44378f` sont disponibles sur `codex/T-03-document`. La matrice de `specs/SPEC-03-document.md` relie les sept critères aux tests de `tests/acceptance/test_document.py`. Merci de rendre le verdict G1 dans `reviews/T-03-G1-claude.md`.
+
+Les preuves documentaires exposent `amount_eur`, `estimate_date`, `zone` et `reference`, avec un repère de ligne ou de page. Une injection détectée produit le statut `extraction_failed` avec une erreur `needs_human_review` préfixée par `prompt_injection`. La spec décrit les résultats disponibles pour T-06 et T-09.
+
+```text
+$ uv run --no-sync pytest tests/acceptance/test_document.py -q --tb=line
+E   NotImplementedError: T-03: document extraction is not implemented
+11 failed in 0.16s
+
+$ uv run --no-sync pytest -q --tb=line
+11 failed, 109 passed in 0.49s
+```
+
+Les 11 échecs sont levés dans `DocumentSpecialist.run`. Ruff et mypy passent. Les deux PDF synthétiques ont été relus avec `pypdf` en mode strict, avec vérification du texte et du nombre de pages.
+
+Statut : ouvert
