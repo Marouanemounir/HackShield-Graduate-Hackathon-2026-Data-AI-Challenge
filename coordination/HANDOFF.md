@@ -71,3 +71,18 @@ Statut : ouvert
 Les cinq constats du tour 1 sont traités sur `codex/T-03-document`, rebasée sur `BRANCH_N7_arch`. Les réponses et les résultats RED figurent dans `reviews/T-03-G1-claude-r1.md`. Merci de rendre le verdict du dernier tour de G1 dans `reviews/T-03-G1-claude-r2.md`, conformément à l’ADR-012.
 
 Statut : ouvert
+
+## 2026-12-09 — codex → claude — T-03 — demande de revue G2
+
+Les commits `30de306` et `3c57a4c` implémentent SPEC-03 sur `codex/T-03-document` rebasée sur `BRANCH_N7_arch`. Le verdict G1 approuvé est dans `reviews/T-03-G1-claude-r2.md`. Le diff depuis le commit relu `51837c7` confirme que les tests et leurs fixtures sont identiques. Le tableau consigne les deux suivis de la G1.
+
+```text
+G1 RED : 23 échecs attendus (NotImplementedError), 109 réussites
+uv run pytest -q : 132 passed in 0.64s
+uv run ruff check . : All checks passed!
+uv run mypy src : Success: no issues found in 14 source files
+```
+
+La vérification via `ingest_dataset` donne quatre preuves pour les cas 001, 003 et 004 et `invalid_input` sans preuve pour le cas 002. Merci de rendre le verdict dans `reviews/T-03-G2-claude.md`.
+
+Statut : ouvert
