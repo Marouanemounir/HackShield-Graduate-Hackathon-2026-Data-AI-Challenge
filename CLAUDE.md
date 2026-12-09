@@ -21,4 +21,5 @@ Rôle de Claude Code dans ce projet : **architecte et intégrateur**. Il possèd
 
 - Lancer les subagents d'implémentation en parallèle seulement s'ils touchent des fichiers disjoints.
 - Une revue G2 d'un ticket Codex se fait avec le skill `vc-xreview` via `cross-reviewer` ; le verdict est écrit dans `reviews/T-xx-G2-claude.md` par la session principale.
-- Pour faire relire un ticket Claude par Codex : `scripts/xreview.sh T-xx G2`.
+- Pour faire relire un ticket Claude par Codex : Marouane envoie lui-même le prompt de revue à Codex ; Claude peut le rédiger sur demande.
+- Commits : jamais de `Co-Authored-By`, de trailer `Agent:` ni de mention « Generated with Claude Code » ; seul Marouane apparaît.

@@ -11,7 +11,7 @@ Complète le skill générique `test-driven-development` avec les règles du pro
 1. Pour chaque `AC-n` de la spec, écrire `test_ac<n>_<slug>` dans `tests/acceptance/test_<composant>.py`. Tests unitaires supplémentaires dans `tests/unit/`.
 2. Données de test : uniquement `data/synthetic-dataset`, `data/sample-claim` ou des fixtures générées dans `tests/fixtures/`. Jamais les données du split caché `eval/hidden/`.
 3. Lancer `uv run pytest tests/acceptance/test_<composant>.py -q`. Chaque test doit échouer **pour la bonne raison** (assertion ou `NotImplementedError`), pas pour une erreur d'import ou de collecte.
-4. Commit `test(T-xx): RED <résumé>` avec le trailer `Agent: <claude|codex>`. Passer le ticket à `G1` et demander la revue (`vc-xreview`, porte G1).
+4. Commit `test(T-xx): RED <résumé>` (sans trailer d'attribution IA). Passer le ticket à `G1` et demander la revue (`vc-xreview`, porte G1).
 
 ## Gel
 Après un verdict G1 `APPROVE`, les fichiers de test du ticket sont **gelés** : pas de modification, suppression, `skip`, `xfail` ou assertion affaiblie. Un test faux passe par une entrée `HANDOFF` « test contesté ».
