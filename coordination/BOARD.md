@@ -11,10 +11,10 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 | T-03 | SPEC-03 | Agent document : extraction devis (montant, date, zone) + défense injection | Codex | Claude | TODO | codex/T-03-document | J1 |
 | T-04 | SPEC-04 | Agent image : qualité, SVG→raster, YOLO VehiDE, CLIP zero-shot, gravité | Codex | Claude | TODO | codex/T-04-image | J1–J2 |
 | T-05 | SPEC-05 | RAG contrat : découpage par clause, BM25 + dense + reranker, citations | Claude | Codex | DONE | claude/J1-core-a | J1 |
-| T-06 | SPEC-06 | Auditeur de cohérence intermodale (dates, montants, zones, type) | Claude | Codex | TODO | claude/T-06-consistency | J1 |
+| T-06 | SPEC-06 | Auditeur de cohérence intermodale (dates, montants, zones, type) | Claude | Codex | G1 | claude/J1-core-b | J1 |
 | T-07 | SPEC-07 | Fraude : signaux explicables + LightGBM (Kaggle CC0) + SHAP + calibration | Codex | Claude | TODO | codex/T-07-fraud | J2 |
-| T-08 | SPEC-08 | Arbitre aveugle + validateur de citations à 3 niveaux + lettre | Claude | Codex | TODO | claude/T-08-arbiter | J1 |
-| T-09 | SPEC-09 | Orchestrateur asynchrone, états d'erreur, retries, traces | Claude | Codex | TODO | claude/T-09-orchestrator | J1 |
+| T-08 | SPEC-08 | Arbitre aveugle + validateur de citations à 3 niveaux + lettre | Claude | Codex | G1 | claude/J1-core-b | J1 |
+| T-09 | SPEC-09 | Orchestrateur asynchrone, états d'erreur, retries, traces | Claude | Codex | G1 | claude/J1-core-b | J1 |
 | T-10 | SPEC-10 | Banc d'éval : split caché 200 dossiers, perturbations, métriques, graphiques | Codex | Claude | TODO | codex/T-10-eval | J2 |
 | T-11 | SPEC-11 | API FastAPI (Claude) + UI Streamlit dépôt/revue/dashboard (Codex) | Codex | Claude | TODO | codex/T-11-ui | J2–J3 |
 | T-12 | SPEC-12 | README, `results/`, rapport PDF, démo | Claude | Codex | TODO | claude/T-12-report | J3 |
