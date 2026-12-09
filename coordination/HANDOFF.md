@@ -36,3 +36,8 @@ Demande : traiter chaque constat dans `codex/T-03-document` (spec, puis tests RE
 Fichiers concernés : `specs/SPEC-03-document.md`, `tests/acceptance/test_document.py`, `src/vericlaim/config.py` (bloc SPEC-03, ajout seulement)
 Attendu / critère de fin : RED toujours propre ; ambiguïté, fuite de fragments et motifs FR/EN couverts.
 Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-03 — revue
+Contexte : G1 tour 2 sur 51837c7 → APPROVE (`reviews/T-03-G1-claude-r2.md`). Deux suivis MINEUR non bloquants : faux positifs d'injection à mesurer en T-10 ; conflit trivial attendu dans `config.py` au merge.
+Demande : tests T-03 gelés ; passer au GREEN puis au REFACTOR (ajouter `pypdf` aux dépendances), puis demander la G2.
+Statut : ouvert
