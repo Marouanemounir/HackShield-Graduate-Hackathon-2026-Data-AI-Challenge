@@ -217,7 +217,17 @@ class Pipeline:
                 source_ref="claims.json",
             )
             return self._rejected(claim_id, [invalid], tracer)
-        ingested = ingest_claim(raw, base_dir=base_dir, policies=policies)
+        try:
+            ingested = ingest_claim(raw, base_dir=base_dir, policies=policies)
+        except Exception as exc:  # e.g. an attachment removed between check and read
+            tracer.add("ingest", "extraction_failed", started, detail=type(exc).__name__)
+            for step in _AFTER_INGEST:
+                tracer.add(step, "skipped", time.perf_counter())
+            unreadable = SpecialistError(
+                state=ErrorState.EXTRACTION_FAILED,
+                message=f"lecture du dossier impossible ({type(exc).__name__})",
+            )
+            return self._rejected(claim_id, [unreadable], tracer)
         errors: list[SpecialistError] = list(ingested.errors)
         if ingested.context is None:
             tracer.add("ingest", "invalid_input", started)
@@ -410,7 +420,16 @@ class Pipeline:
                     k += 1
                     fallback = f"{base}-{k}"
                 taken.add(fallback)
-            outcomes.append(await self.process(raw, dataset_dir, policies, fallback))
+            claim_id = _declared_id(raw) or fallback
+            try:
+                outcome = await self.process(raw, dataset_dir, policies, fallback)
+            except Exception as exc:  # last-resort isolation: one claim never stops the batch
+                tracer = _Tracer(claim_id)
+                tracer.add("ingest", "error", time.perf_counter(), detail=type(exc).__name__)
+                for step in _AFTER_INGEST:
+                    tracer.add(step, "skipped", time.perf_counter())
+                outcome = self._failed(claim_id, [], tracer, None)
+            outcomes.append(outcome)
         return outcomes
 
 

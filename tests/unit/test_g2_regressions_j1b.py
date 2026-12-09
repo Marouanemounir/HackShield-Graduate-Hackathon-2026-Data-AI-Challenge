@@ -284,3 +284,122 @@ def test_t09_cli_never_overwrites_a_claim_file(
     # A non-empty output directory is refused unless --overwrite is given.
     assert main(["run", str(dataset), "--out", str(out)]) == 2
     assert main(["run", str(dataset), "--out", str(out), "--overwrite"]) == 0
+
+
+# ------------------------------------------------------------------- G2 round 2
+
+
+def test_t06_r2_huge_percentage_is_capped_not_converted() -> None:
+    report, findings = audit(_amounts(10**4299, 1))
+    assert report.status == "inconsistent"
+    assert findings[0].message.endswith("(écart > 1000000 %).")
+
+
+def test_t06_r2_threshold_is_exact_for_long_integers() -> None:
+    _, findings = audit(_amounts(12 * 10**61 + 1, 10**62))  # just above 20 %
+    assert [f.code for f in findings] == ["amount_mismatch"]
+
+
+def test_t06_r2_display_ignores_the_callers_decimal_context() -> None:
+    import decimal
+
+    with decimal.localcontext(decimal.Context(prec=3)):
+        _, findings = audit(_amounts(12345.67, 10000))
+    assert findings[0].message.startswith("Montant déclaré 12345.67 EUR contre 10000 EUR")
+
+
+@pytest.mark.parametrize(
+    ("score", "signals"), [(0.2, ["Écart de montant à examiner"]), (0.0, ["signal"])]
+)
+def test_t08_r2_any_fraud_signal_closes_free_text(score: float, signals: list[str]) -> None:
+    from vericlaim.contracts import FraudAssessment
+
+    base = kit_store("CLM-SYN-001")
+    store = base.model_copy(update={"fraud": FraudAssessment(score=score, signals=signals)})
+    ref = decide(store)
+    assert ref.rule == "R6"
+    text = "Le score montre que l'assuré a menti."
+    res = decide(store, explainer=_Returns((text, list(ref.decision.citations))))
+    assert res.decision.explanation == ref.decision.explanation
+
+
+def test_t08_r2_letter_title_guard_ignores_accents() -> None:
+    store = _replace(kit_store("CLM-SYN-003"), "ev-contract-c-01", title="Dossier súspéct")
+    letter = render_letter(decide(store), store)
+    assert "- C-01\n" in letter
+    assert "súspéct" not in letter
+
+
+def test_t09_r2_ingest_failure_yields_outcome_and_batch_continues(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = orchestrator.ingest_claim
+    calls = {"n": 0}
+
+    def flaky_ingest(*args: Any, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise FileNotFoundError("attachment vanished")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(orchestrator, "ingest_claim", flaky_ingest)
+    dataset = _dataset(tmp_path, [kit_raw("CLM-SYN-001"), kit_raw("CLM-SYN-004")])
+    outcomes = asyncio.run(_pipeline().process_dataset(dataset))
+    assert [o.rule for o in outcomes] == ["R0", "R2"]
+    assert ErrorState.EXTRACTION_FAILED in outcomes[0].decision.error_states
+    assert outcomes[0].trace[0].status == "extraction_failed"
+
+
+def test_t09_r2_process_failure_is_isolated_per_claim(tmp_path: Path) -> None:
+    pipeline = _pipeline()
+    real = pipeline.process
+    calls = {"n": 0}
+
+    async def flaky_process(*args: Any, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("unexpected")
+        return await real(*args, **kwargs)
+
+    pipeline.process = flaky_process  # type: ignore[method-assign]
+    dataset = _dataset(tmp_path, [kit_raw("CLM-SYN-001"), kit_raw("CLM-SYN-004")])
+    outcomes = asyncio.run(pipeline.process_dataset(dataset))
+    assert [o.claim_id for o in outcomes] == ["CLM-SYN-001", "CLM-SYN-004"]
+    assert outcomes[0].rule == "RX"
+    assert outcomes[1].rule == "R2"
+
+
+def test_t09_r2_cli_reserves_the_output_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vericlaim.cli import LOCK
+
+    monkeypatch.setattr(orchestrator, "DocumentSpecialist", FakeDocumentSpecialist, raising=False)
+    dataset = _dataset(tmp_path, [kit_raw("CLM-SYN-001")])
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / LOCK).touch()  # another run holds the directory
+    assert main(["run", str(dataset), "--out", str(out)]) == 2
+    assert main(["run", str(dataset), "--out", str(out), "--overwrite"]) == 2
+    assert [p.name for p in out.iterdir()] == [LOCK]
+
+    (out / LOCK).unlink()
+    assert main(["run", str(dataset), "--out", str(out)]) == 0
+    assert not (out / LOCK).exists()
+
+
+def test_t09_r2_long_ids_get_bounded_file_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(orchestrator, "DocumentSpecialist", FakeDocumentSpecialist, raising=False)
+    valid = kit_raw("CLM-SYN-001")
+    long_id = "X" * 256
+    dataset = _dataset(tmp_path, [{**valid, "claim_id": long_id}, valid])
+    out = tmp_path / "out"
+    assert main(["run", str(dataset), "--out", str(out)]) == 0
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert summary[0]["claim_id"] == long_id
+    assert len(summary[0]["file"]) <= 100
+    reloaded = json.loads((out / summary[0]["file"]).read_text(encoding="utf-8"))
+    assert reloaded["claim_id"] == long_id
+    assert summary[1]["file"] == "CLM-SYN-001.json"

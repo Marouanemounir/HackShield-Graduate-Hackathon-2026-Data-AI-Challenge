@@ -11,7 +11,8 @@ import re
 import unicodedata
 from collections.abc import Iterator, Sequence
 from datetime import date
-from decimal import Context, Decimal, localcontext
+from decimal import MAX_EMAX, MAX_PREC, MIN_EMIN, Context, Decimal
+from fractions import Fraction
 from typing import Literal, cast
 
 from vericlaim.config import (
@@ -72,10 +73,13 @@ def _as_date(value: object) -> date | None:
         return None
 
 
-#: Wide context: exact enough for any JSON amount, no overflow below 10**999999.
-_EXACT = Context(prec=60)
-_MATERIAL_GAP = Decimal(str(AMOUNT_MATERIAL_GAP))
-_MINOR_GAP = Decimal(str(AMOUNT_MINOR_GAP))
+#: Display context, independent of the caller's ambient decimal context: never rounds.
+_DISPLAY = Context(prec=MAX_PREC, Emax=MAX_EMAX, Emin=MIN_EMIN)
+#: Gaps are exact rationals: thresholds compare by exact cross-multiplication.
+_MATERIAL_GAP = Fraction(str(AMOUNT_MATERIAL_GAP))
+_MINOR_GAP = Fraction(str(AMOUNT_MINOR_GAP))
+#: Displayed percentages above this bound are written "> <bound>" (SPEC-06 §3).
+_PERCENT_CAP = 1_000_000
 
 
 def _as_amount(value: object) -> Decimal | None:
@@ -94,7 +98,7 @@ def _as_amount(value: object) -> Decimal | None:
 
 
 def _eur(amount: Decimal) -> str:
-    text = format(amount.normalize(), "f")
+    text = format(amount.normalize(context=_DISPLAY), "f")
     return text.removesuffix(".0")
 
 
@@ -177,7 +181,9 @@ def _amount_rules(evidences: Sequence[Evidence]) -> list[Finding]:
         code = "amount_gap"
     else:
         return out
-    detail = "devis nul" if amount == 0 else f"écart {_percent(gap)} %"
+    detail = (
+        "devis nul" if amount == 0 or not isinstance(gap, Fraction) else f"écart {_percent(gap)} %"
+    )
     out.append(
         _finding(
             code,
@@ -189,18 +195,22 @@ def _amount_rules(evidences: Sequence[Evidence]) -> list[Finding]:
     return out
 
 
-def _percent(gap: Decimal) -> str:
-    """Gap as a whole percentage, half-even rounding, without float conversion."""
-    with localcontext(_EXACT):
-        return str(int((gap * 100).to_integral_value()))
+def _percent(gap: Fraction) -> str:
+    """Whole percentage (half-even), capped so no huge integer is ever printed."""
+    percent = gap * 100
+    if percent > _PERCENT_CAP:
+        return f"> {_PERCENT_CAP}"
+    return str(round(percent))
 
 
-def _relative_gap(declared: Decimal, estimate: Decimal) -> Decimal:
-    """``|declared - estimate| / estimate``; a zero estimate never divides (SPEC-06 §3)."""
-    with localcontext(_EXACT):
-        if estimate == 0:
-            return Decimal(0) if declared == 0 else Decimal("Infinity")
-        return abs(declared - estimate) / estimate
+def _relative_gap(declared: Decimal, estimate: Decimal) -> Fraction | float:
+    """Exact ``|declared - estimate| / estimate``; a zero estimate never divides (SPEC-06 §3).
+
+    Returns ``math.inf`` for a positive declared amount against a zero estimate.
+    """
+    if estimate == 0:
+        return Fraction(0) if declared == 0 else math.inf
+    return abs(Fraction(declared) - Fraction(estimate)) / Fraction(estimate)
 
 
 def _zone_rules(evidences: Sequence[Evidence]) -> list[Finding]:

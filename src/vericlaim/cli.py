@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import re
 import sys
@@ -29,12 +30,19 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 SUMMARY = "summary.json"
+LOCK = ".vericlaim-run.lock"
+#: Longest stem kept verbatim; longer ids are cut and suffixed with a short hash so that
+#: stem + "--<pos>-<k>.json" stays far below the usual 255-byte file-name limit.
+MAX_STEM = 80
 
 
 def _safe_stem(claim_id: str) -> str:
-    """File-system safe stem: no separator, no traversal, never empty."""
-    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", claim_id).strip("._")
-    return stem or "dossier"
+    """File-system safe, bounded stem: no separator, no traversal, never empty."""
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", claim_id).strip("._") or "dossier"
+    if len(stem) > MAX_STEM:
+        digest = hashlib.sha256(claim_id.encode("utf-8")).hexdigest()[:12]
+        stem = f"{stem[: MAX_STEM - 13]}-{digest}"
+    return stem
 
 
 def _claim_file(claim_id: str, position: int, written: set[str]) -> str:
@@ -55,31 +63,49 @@ def _claim_file(claim_id: str, position: int, written: set[str]) -> str:
         k += 1
 
 
+def _fail(message: str) -> int:
+    print(f"erreur : {message}", file=sys.stderr)
+    return 2
+
+
 def _run(dataset: Path, out: Path, overwrite: bool = False) -> int:
+    if out.exists() and not out.is_dir():
+        return _fail(f"{out} existe et n'est pas un dossier.")
+    out.mkdir(parents=True, exist_ok=True)
+    lock = out / LOCK
+    try:
+        # Exclusive reservation: a concurrent run on the same directory fails here.
+        lock.open("x", encoding="utf-8").close()
+    except FileExistsError:
+        return _fail(f"{out} est déjà utilisé par une autre exécution ({LOCK}).")
+    try:
+        return _publish(dataset, out, overwrite)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def _publish(dataset: Path, out: Path, overwrite: bool) -> int:
     from vericlaim import orchestrator
 
-    if out.exists() and (not out.is_dir() or (any(out.iterdir()) and not overwrite)):
-        print(
-            f"erreur : {out} existe et n'est pas un dossier vide ; "
-            "utilisez --overwrite pour écrire dedans.",
-            file=sys.stderr,
-        )
-        return 2
+    if not overwrite and any(p.name != LOCK for p in out.iterdir()):
+        return _fail(f"{out} n'est pas vide ; utilisez --overwrite pour écrire dedans.")
     if (out / SUMMARY).exists() and not (out / SUMMARY).is_file():
-        print(f"erreur : {out / SUMMARY} n'est pas un fichier.", file=sys.stderr)
-        return 2
+        return _fail(f"{out / SUMMARY} n'est pas un fichier.")
     pipeline = orchestrator.Pipeline(orchestrator.contract_index_for(dataset))
     outcomes = asyncio.run(pipeline.process_dataset(dataset))
-    out.mkdir(parents=True, exist_ok=True)
+    mode = "w" if overwrite else "x"  # without --overwrite, never replace a file
     summary = []
     written: set[str] = set()
     for position, outcome in enumerate(outcomes, start=1):
         name = _claim_file(outcome.claim_id, position, written)
         target = out / name
         if target.exists() and not target.is_file():
-            print(f"erreur : {target} n'est pas un fichier.", file=sys.stderr)
-            return 2
-        target.write_text(outcome.model_dump_json(indent=2), encoding="utf-8")
+            return _fail(f"{target} n'est pas un fichier.")
+        try:
+            with target.open(mode, encoding="utf-8") as handle:
+                handle.write(outcome.model_dump_json(indent=2))
+        except FileExistsError:
+            return _fail(f"{target} a été créé par une autre exécution.")
         summary.append(
             {
                 "claim_id": outcome.claim_id,
@@ -90,7 +116,11 @@ def _run(dataset: Path, out: Path, overwrite: bool = False) -> int:
                 "citations": list(outcome.decision.citations),
             }
         )
-    (out / SUMMARY).write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    try:
+        with (out / SUMMARY).open(mode, encoding="utf-8") as handle:
+            handle.write(json.dumps(summary, indent=2, ensure_ascii=False))
+    except FileExistsError:
+        return _fail(f"{out / SUMMARY} a été créé par une autre exécution.")
     print(f"{'dossier':<14}{'décision':<14}{'route':<14}{'risque':<9}citations")
     for row in summary:
         print(

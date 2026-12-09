@@ -6,9 +6,8 @@ The wording never presents a fraud signal as proof: a fraud review is announced 
 
 from __future__ import annotations
 
-from vericlaim.arbiter import ArbiterResult, usable_amount
+from vericlaim.arbiter import ArbiterResult, is_neutral, usable_amount
 from vericlaim.arbiter.citations import clause_evidence_id
-from vericlaim.config import EXPLANATION_FORBIDDEN_TERMS
 from vericlaim.contracts import CoverageDecision, EvidenceStore, Route, SourceType
 
 
@@ -17,10 +16,7 @@ def _eur(amount: float) -> str:
 
 
 def _neutral_title(title: object) -> str | None:
-    if not isinstance(title, str) or not title.strip():
-        return None
-    low = title.casefold()
-    if any(term in low for term in (*EXPLANATION_FORBIDDEN_TERMS, "preuve")):
+    if not isinstance(title, str) or not is_neutral(title, extra_terms=("preuve",)):
         return None  # fall back to the bare clause id
     return title.strip()
 

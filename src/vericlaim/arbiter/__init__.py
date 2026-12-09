@@ -354,11 +354,15 @@ def _proposal(raw: object) -> tuple[str, list[str]] | None:
     return text, list(citations)
 
 
-def _neutral(text: str) -> bool:
-    """Non-empty and free of accusatory wording, case- and accent-insensitive (REQ-5)."""
+def is_neutral(text: str, extra_terms: Sequence[str] = ()) -> bool:
+    """Non-empty and free of accusatory wording, case- and accent-insensitive (REQ-5).
+
+    Shared by the explainer guard and the letter's clause titles.
+    """
     folded = unicodedata.normalize("NFKD", text.casefold())
     plain = "".join(ch for ch in folded if not unicodedata.combining(ch))
-    return bool(plain.strip()) and not any(term in plain for term in EXPLANATION_FORBIDDEN_TERMS)
+    terms = (*EXPLANATION_FORBIDDEN_TERMS, *extra_terms)
+    return bool(plain.strip()) and not any(term in plain for term in terms)
 
 
 def _confidence(facts: _Facts, citations: Sequence[str]) -> float:
@@ -405,9 +409,15 @@ def decide(
     rejected: list[CitationIssue] = []
     # fraud_review always publishes the fixed R4 template (SPEC-08, REQ-5).
     if explainer is not None and draft.route is not Route.FRAUD_REVIEW:
-        # Free text is only publishable when no fraud signal exists (fraud_risk "low"):
-        # a medium/high score can never be turned into a conclusion by the explainer.
-        free_text_allowed = draft.fraud_risk == "low"
+        # Free text is only publishable when the store carries no fraud signal at all
+        # (zero score, no signal, no detail): a score can never become a conclusion.
+        fraud = store.fraud
+        free_text_allowed = (
+            draft.fraud_risk == "low"
+            and fraud.score == 0
+            and not fraud.signals
+            and not fraud.details
+        )
         accepted: str | None = None
         while attempts < EXPLAINER_MAX_ATTEMPTS and accepted is None:
             attempts += 1
@@ -422,7 +432,7 @@ def decide(
             if issues:
                 rejected.extend(issues)
                 continue
-            if free_text_allowed and _neutral(text) and set(draft.citations) <= set(proposed):
+            if free_text_allowed and is_neutral(text) and set(draft.citations) <= set(proposed):
                 accepted = text.strip()
                 draft.citations = list(dict.fromkeys([*draft.citations, *proposed]))
         if accepted is not None:
@@ -446,6 +456,7 @@ __all__ = [
     "Explainer",
     "FraudRisk",
     "decide",
+    "is_neutral",
     "usable_amount",
     "validate_citations",
 ]
