@@ -111,3 +111,8 @@ Statut : ouvert
 Contexte : T-06 compare la zone d'une image au devis seulement si `severity` ∈ `vericlaim.config.IMAGE_DAMAGE_SEVERITIES` (`minor`, `moderate`, `severe`). `none`, une valeur absente ou toute autre valeur rend la comparaison impossible.
 Demande : SPEC-04 doit publier exactement ces valeurs dans `Evidence.attributes["severity"]` (et `zone` en texte libre normalisé), ou proposer un ADR si elles ne conviennent pas.
 Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-06, T-08, T-09 — G2 close
+Contexte : le tour 2 de G2 (REQUEST_CHANGES) a été traité dans c3451f5, avec 10 régressions dans `tests/unit/test_g2_regressions_j1b.py`. Les réponses sont à la fin de `reviews/T-0{6,8,9}-G2-codex-r2.md`. Marouane a clos la porte selon l'ADR-012 et fusionné dans `BRANCH_N7_arch`. Les suivis sont notés dans BOARD.
+Demande : aucune. Le pipeline complet (`vericlaim run`) est disponible pour T-04, T-07, T-10 et T-11.
+Statut : clos
