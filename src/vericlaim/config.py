@@ -82,6 +82,65 @@ STOP_WORDS: Final[frozenset[str]] = frozenset(
     }
 )  # fmt: skip
 
+# --- SPEC-06 Consistency auditor ---------------------------------------------------------
+
+#: Relative gap |declared - estimate| / estimate above which amounts are a minor finding.
+AMOUNT_MINOR_GAP: Final[float] = 0.05
+
+#: Relative gap above which amounts are a material contradiction (clause C-04).
+AMOUNT_MATERIAL_GAP: Final[float] = 0.20
+
+#: Severity of each consistency finding code.
+CONSISTENCY_SEVERITY: Final[dict[str, str]] = {
+    "estimate_before_incident": "material",
+    "amount_mismatch": "material",
+    "amount_gap": "minor",
+    "estimate_conflict": "minor",
+    "zone_mismatch": "minor",
+}
+
+#: Minimum word length used when comparing damage zones across modalities.
+ZONE_MIN_WORD_LENGTH: Final[int] = 4
+
+# --- SPEC-08 Arbiter ---------------------------------------------------------------------
+
+#: Fraud score at or above which a claim is routed to fraud review (signal, not proof).
+FRAUD_REVIEW_THRESHOLD: Final[float] = 0.7
+
+#: Fraud score at or above which the reported fraud risk is "medium".
+FRAUD_MEDIUM_THRESHOLD: Final[float] = 0.4
+
+#: Below this confidence an otherwise automatic decision goes to human review.
+MIN_DECISION_CONFIDENCE: Final[float] = 0.6
+
+#: Maximum explainer calls before falling back to the deterministic template.
+EXPLAINER_MAX_ATTEMPTS: Final[int] = 3
+
+#: Fragments (case- and accent-insensitive) that disqualify an explainer proposal on any
+#: route: a fraud signal must never be presented as proof (SPEC-08, REQ-5).
+EXPLANATION_FORBIDDEN_TERMS: Final[tuple[str, ...]] = (
+    "fraud",
+    "tromp",
+    "mensong",
+    "malhonn",
+    "suspect",
+    "preuve de",
+    "culpab",
+    "coupable",
+)
+
+#: Image severities (SPEC-04) that mean visible damage; any other value, or none, makes
+#: the zone comparison impossible (SPEC-06 §3).
+IMAGE_DAMAGE_SEVERITIES: Final[frozenset[str]] = frozenset({"minor", "moderate", "severe"})
+
+# --- SPEC-09 Orchestrator ----------------------------------------------------------------
+
+#: Per-specialist timeout, in seconds.
+SPECIALIST_TIMEOUT_S: Final[float] = 30.0
+
+#: Extra attempts after a specialist raises or times out.
+SPECIALIST_RETRIES: Final[int] = 1
+
 # --- SPEC-03 Document agent ------------------------------------------------------------
 
 #: Confidence for an unambiguous field read directly from its source.

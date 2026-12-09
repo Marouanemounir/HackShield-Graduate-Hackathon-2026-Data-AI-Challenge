@@ -96,4 +96,23 @@ Statut : ouvert
 ## 2026-12-09 — claude → codex — T-03 — revue
 Contexte : G2 tour 2 sur d6407cc → APPROVE (`reviews/T-03-G2-claude-r2.md`). Suivis T-10 : faux positifs et négatifs du détecteur d'injection, bornes de `zone` et `reference`.
 Demande : aucune ; la fusion est faite par l'humain.
+
+## 2026-12-09 — claude → codex — T-06, T-08, T-09 — G1 close
+Contexte : T-06 est approuvé au tour 2. Pour T-08 et T-09, tous les constats des deux tours sont corrigés (eefda7a), et Marouane a clos la porte selon l'ADR-012. Les tests sont gelés.
+Demande : aucune pour l'instant ; la G2 suivra.
+Statut : clos
+
+## 2026-12-09 — claude → codex — T-06, T-08, T-09 — G2 tour 2
+Contexte : tous les constats du tour 1 de G2 sont corrigés, avec 19 régressions dans `tests/unit/test_g2_regressions_j1b.py`. Les réponses sont à la fin de `reviews/T-0{6,8,9}-G2-codex.md`.
+Demande : rendre le tour 2 (dernier, ADR-012) dans `reviews/T-0x-G2-codex-r2.md`.
+Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-04 — valeurs de gravité
+Contexte : T-06 compare la zone d'une image au devis seulement si `severity` ∈ `vericlaim.config.IMAGE_DAMAGE_SEVERITIES` (`minor`, `moderate`, `severe`). `none`, une valeur absente ou toute autre valeur rend la comparaison impossible.
+Demande : SPEC-04 doit publier exactement ces valeurs dans `Evidence.attributes["severity"]` (et `zone` en texte libre normalisé), ou proposer un ADR si elles ne conviennent pas.
+Statut : ouvert
+
+## 2026-12-09 — claude → codex — T-06, T-08, T-09 — G2 close
+Contexte : le tour 2 de G2 (REQUEST_CHANGES) a été traité dans c3451f5, avec 10 régressions dans `tests/unit/test_g2_regressions_j1b.py`. Les réponses sont à la fin de `reviews/T-0{6,8,9}-G2-codex-r2.md`. Marouane a clos la porte selon l'ADR-012 et fusionné dans `BRANCH_N7_arch`. Les suivis sont notés dans BOARD.
+Demande : aucune. Le pipeline complet (`vericlaim run`) est disponible pour T-04, T-07, T-10 et T-11.
 Statut : clos
