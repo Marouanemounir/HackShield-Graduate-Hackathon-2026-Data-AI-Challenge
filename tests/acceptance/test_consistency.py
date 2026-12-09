@@ -160,6 +160,26 @@ def test_ac4b_extremes_and_every_date_with_unusual_ids() -> None:
     }
 
 
+def test_ac4c_minimum_estimate_can_win_and_every_early_date_counts() -> None:
+    evidences = [
+        form_date("2026-11-17"),
+        form_amount(2000),
+        pdf_amount(2400, "-hi"),
+        pdf_date("2026-11-10", "-hi"),
+        pdf_amount(1000, "-lo"),
+        pdf_date("2026-11-12", "-lo"),
+    ]
+    report, findings = audit(evidences)
+    assert report.status == "inconsistent"
+    codes = by_code(findings)
+    assert len(codes["amount_mismatch"]) == 1
+    assert set(codes["amount_mismatch"][0].evidence_ids) == {FORM_AMOUNT, PDF_AMOUNT + "-lo"}
+    assert {frozenset(f.evidence_ids) for f in codes["estimate_before_incident"]} == {
+        frozenset({FORM_DATE, PDF_DATE + "-hi"}),
+        frozenset({FORM_DATE, PDF_DATE + "-lo"}),
+    }
+
+
 def test_ac5_zone_mismatch_only_for_damaged_image_with_other_zone() -> None:
     evidences = [
         pdf_zone("aile avant gauche et portiere avant gauche"),

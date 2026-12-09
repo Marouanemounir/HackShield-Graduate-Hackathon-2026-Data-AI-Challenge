@@ -424,6 +424,19 @@ def _imported_modules(source: str) -> list[str]:
     return imported
 
 
+class _LLMImportProbe:
+    """``sys.meta_path`` finder that records and refuses LLM client imports."""
+
+    def __init__(self, sink: list[str]) -> None:
+        self.sink = sink
+
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> None:
+        if fullname.split(".")[0] == "litellm" or fullname.startswith("vericlaim.llm"):
+            self.sink.append(fullname)
+            raise ImportError(f"LLM import refused in tests: {fullname}")
+        return None
+
+
 def test_ac12_imported_modules_resolves_relative_imports() -> None:
     assert "vericlaim.llm.completion" in _imported_modules("from .llm import completion")
     assert "vericlaim.llm" in _imported_modules("from . import llm")
@@ -435,9 +448,12 @@ async def test_ac12_orchestrator_runs_without_any_llm(monkeypatch: pytest.Monkey
         assert name.split(".")[0] != "litellm", name
         assert name != "vericlaim.llm" and not name.startswith("vericlaim.llm."), name
 
-    # Any attempt to import an LLM client during processing now raises ImportError.
-    monkeypatch.setitem(sys.modules, "litellm", None)
-    monkeypatch.setitem(sys.modules, "vericlaim.llm", None)
+    # Import probe: every attempt to import an LLM client is recorded, then refused.
+    # A router that tries the client and falls back on ImportError is still caught.
+    attempts: list[str] = []
+    for name in ("litellm", "vericlaim.llm"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    monkeypatch.setattr(sys, "meta_path", [_LLMImportProbe(attempts), *sys.meta_path])
     pipeline = _kit_pipeline()
     normal = await pipeline.process(kit_raw("CLM-SYN-001"), DATASET, _policies())
     steps = [t.step for t in normal.trace]
@@ -448,25 +464,53 @@ async def test_ac12_orchestrator_runs_without_any_llm(monkeypatch: pytest.Monkey
     raw = {k: v for k, v in kit_raw("CLM-SYN-001").items() if k != "incident"}
     degraded = await pipeline.process(raw, DATASET, _policies())
     assert [t.step for t in degraded.trace] == ["ingest", *SKIPPED_AFTER_INGEST]
+    assert attempts == [], f"LLM import attempted during processing: {attempts}"
+
+
+def _write_batch(dataset: Path, raws: list[dict[str, Any]]) -> None:
+    (dataset / "claims.json").write_text(json.dumps(raws), encoding="utf-8")
+
+
+def _run_cli(dataset: Path, out: Path) -> list[ClaimOutcome]:
+    assert main(["run", str(dataset), "--out", str(out)]) == 0
+    files = sorted(p for p in out.glob("*.json") if p.name != "summary.json")
+    return [ClaimOutcome.model_validate_json(p.read_text(encoding="utf-8")) for p in files]
 
 
 def test_ac13_claims_without_id_get_unique_fallback_ids(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(orchestrator, "DocumentSpecialist", FakeDocumentSpecialist, raising=False)
     dataset = _copy_dataset(tmp_path)
     valid = kit_raw("CLM-SYN-001")
     no_id = {k: v for k, v in valid.items() if k != "claim_id"}
-    (dataset / "claims.json").write_text(
-        json.dumps([no_id, {**no_id, "claim_id": ""}, valid]), encoding="utf-8"
-    )
 
+    # (a) two claims without id, then a valid one.
+    _write_batch(dataset, [no_id, {**no_id, "claim_id": ""}, valid])
     outcomes = asyncio.run(_kit_pipeline().process_dataset(dataset))
     assert [o.claim_id for o in outcomes] == ["SANS-ID-001", "SANS-ID-002", "CLM-SYN-001"]
-    assert [o.rule for o in outcomes[:2]] == ["R0", "R0"]
+    assert [o.rule for o in outcomes] == ["R0", "R0", outcomes[2].rule]
     assert outcomes[2].rule != "R0"
+    reloaded = _run_cli(dataset, tmp_path / "out-a")
+    assert sorted(o.claim_id for o in reloaded) == ["CLM-SYN-001", "SANS-ID-001", "SANS-ID-002"]
 
-    monkeypatch.setattr(orchestrator, "DocumentSpecialist", FakeDocumentSpecialist, raising=False)
-    out = tmp_path / "out"
-    assert main(["run", str(dataset), "--out", str(out)]) == 0
-    for claim_id in ("SANS-ID-001", "SANS-ID-002", "CLM-SYN-001"):
-        assert (out / f"{claim_id}.json").is_file()
+    # (b) a declared id equal to the fallback the first claim would get.
+    _write_batch(dataset, [no_id, {**valid, "claim_id": "SANS-ID-001"}])
+    outcomes = asyncio.run(_kit_pipeline().process_dataset(dataset))
+    assert [o.claim_id for o in outcomes] == ["SANS-ID-001-2", "SANS-ID-001"]
+    assert outcomes[0].rule == "R0"
+    assert outcomes[1].rule != "R0"
+    reloaded = {o.claim_id: o for o in _run_cli(dataset, tmp_path / "out-b")}
+    assert set(reloaded) == {"SANS-ID-001-2", "SANS-ID-001"}
+    assert reloaded["SANS-ID-001-2"].rule == "R0"
+    assert reloaded["SANS-ID-001"].rule != "R0"
+
+    # (c) the same declared id twice: two files, none overwritten.
+    _write_batch(dataset, [valid, valid])
+    out = tmp_path / "out-c"
+    reloaded = _run_cli(dataset, out)
+    assert len(reloaded) == 2
+    assert (out / "CLM-SYN-001.json").is_file()
+    assert (out / "CLM-SYN-001--002.json").is_file()
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert [row["file"] for row in summary] == ["CLM-SYN-001.json", "CLM-SYN-001--002.json"]

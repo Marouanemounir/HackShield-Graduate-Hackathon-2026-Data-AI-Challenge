@@ -55,7 +55,8 @@ class Pipeline:
         retries: int = SPECIALIST_RETRIES,
     ) -> None: ...
     async def process(self, raw: Mapping[str, Any], base_dir: Path,
-                      policies: Mapping[str, Policy], position: int = 1) -> ClaimOutcome: ...
+                      policies: Mapping[str, Policy],
+                      fallback_id: str = "SANS-ID-001") -> ClaimOutcome: ...
     async def process_dataset(self, dataset_dir: Path) -> list[ClaimOutcome]: ...
 
 # vericlaim.cli
@@ -64,7 +65,7 @@ class Pipeline:
 
 **Déroulé de `process`** :
 
-0. **Identifiant.** `claim_id` = `raw["claim_id"]` si c'est une chaîne non vide, sinon l'identifiant de repli déterministe `SANS-ID-<position sur 3 chiffres>` (`SANS-ID-001`…). `process_dataset` passe la position 1-based du dossier dans `claims.json`, ce qui rend le repli unique dans un lot.
+0. **Identifiant.** `claim_id` = `raw["claim_id"]` si c'est une chaîne non vide, sinon `fallback_id`. `process_dataset` calcule ce repli avant le traitement : `SANS-ID-<position sur 3 chiffres>` (position 1-based dans `claims.json`) ; si cette chaîne est un identifiant **déclaré** dans le lot ou un repli déjà attribué, on ajoute `-2`, `-3`… jusqu'à obtenir une valeur libre. Un repli n'entre donc jamais en collision avec un identifiant déclaré.
 1. `ingest_claim`. Si le dossier n'est pas exploitable : aucune autre étape métier ; décision `undetermined` / `human_review`, `error_states` = états d'ingestion, citations vides, `rule == "R0"`, `fraud_risk == "unknown"`, `store` = `None`. La trace contient alors exactement `ingest` (statut `invalid_input`) puis `specialists`, `consistency`, `fraud`, `arbiter`, `letter`, toutes `skipped`.
 2. Spécialistes lancés **en parallèle** (`asyncio.gather`), chacun sous `asyncio.wait_for(timeout_s)`. Une exception ou un dépassement provoque jusqu'à `retries` nouvelles tentatives ; après épuisement, le spécialiste est compté en `extraction_failed` avec une `SpecialistError` `extraction_failed` (message avec le nom de l'agent et le type d'exception, sans trace). Un résultat retourné (même non `ok`) n'est **pas** retenté.
 3. Fusion des preuves dans l'ordre des spécialistes ; un `evidence_id` déjà présent est écarté avec une `SpecialistError` `extraction_failed`.
@@ -72,11 +73,11 @@ class Pipeline:
 5. `EvidenceStore`, puis **instantané** `EvidenceStore.model_validate_json(store.model_dump_json())` : l'objet retourné par cet appel, et lui seul, est transmis à l'arbitre et à `render_letter`.
 6. `decide(snapshot, upstream_errors, explainer)` où `upstream_errors` = états des erreurs d'ingestion et des spécialistes (sans doublon, ordre d'apparition), puis `render_letter`.
 
-Aucune étape n'appelle de LLM : ni import de `litellm` ou de `vericlaim.llm` (direct ou relatif) dans `vericlaim.orchestrator`, ni appel indirect. Le seul point d'extension textuel est l'`Explainer` optionnel, qui ne choisit ni étape ni décision.
+Aucune étape n'appelle de LLM : ni import de `litellm` ou de `vericlaim.llm` (direct ou relatif) dans `vericlaim.orchestrator`, ni **tentative** d'import à l'exécution, même rattrapée par un repli. Le seul point d'extension textuel est l'`Explainer` optionnel, qui ne choisit ni étape ni décision.
 
 Chaque étape ajoute un `StepTrace` et émet un log JSON sur le logger `vericlaim` (champs `claim_id`, `step`, `duration_ms`, `status`). `process_dataset` charge `<dataset>/policies.json` et `<dataset>/claims.json` (`base_dir` = `<dataset>`). L'index du contrat est fourni au constructeur ; la CLI le construit depuis le premier fichier `<dataset>/contracts/*.md` (ordre alphabétique). Les dossiers sont traités séquentiellement, dans l'ordre du fichier ; un dossier en erreur n'interrompt pas le lot.
 
-**CLI** : écrit `<out>/<claim_id>.json` (décision, `fraud_risk`, `rule`, trace, lettre, store), `<out>/summary.json` (liste ordonnée `{claim_id, decision, route, fraud_risk, citations}`) et imprime un tableau lisible ; code de sortie 0 si tous les dossiers ont produit une décision.
+**CLI** : écrit un fichier par dossier, jamais écrasé : `<out>/<claim_id>.json`, ou `<out>/<claim_id>--<position sur 3 chiffres>.json` si ce nom a déjà été écrit pendant l'exécution (identifiant déclaré en double) (décision, `fraud_risk`, `rule`, trace, lettre, store), `<out>/summary.json` (liste ordonnée `{claim_id, file, decision, route, fraud_risk, citations}`) et imprime un tableau lisible ; code de sortie 0 si tous les dossiers ont produit une décision.
 
 Constantes : `SPECIALIST_TIMEOUT_S` (30), `SPECIALIST_RETRIES` (1) dans `vericlaim.config`.
 
@@ -107,8 +108,8 @@ Les tests utilisent `FakeDocumentSpecialist` (module de fixtures partagé `tests
 | AC-9 | un dossier sans `incident` | `process` | outcome produit : `rule == "R0"`, `undetermined`, `human_review`, `invalid_input` ∈ `error_states`, citations vides, `store is None` ; trace exacte `ingest` (`invalid_input`), puis `specialists`, `consistency`, `fraud`, `arbiter`, `letter` en `skipped` | REQ-6 |
 | AC-10 | AC-1 avec `caplog` | logs | chaque étape émet un enregistrement JSON parsable avec `claim_id`, `step`, `duration_ms`, `status` | REQ-5 |
 | AC-11 | `data/synthetic-dataset` copié dans `tmp_path`, `FakeDocumentSpecialist` injecté via `monkeypatch` du défaut | `main(["run", <copie>, "--out", <tmp>/out])` | code 0 ; 4 fichiers `<claim_id>.json` + `summary.json` conformes à AC-1 ; chaque fichier se recharge comme `ClaimOutcome` | REQ-7 |
-| AC-12 | aucun LLM | lecture du module (imports relatifs résolus), puis `process` de CLM-SYN-001 et d'un dossier invalide avec `litellm` et `vericlaim.llm` rendus inimportables | aucun import de `litellm` ni `vericlaim.llm` ; les deux traitements aboutissent avec l'ordre d'étapes d'AC-2 et d'AC-9 | REQ-1 |
-| AC-13 | un lot `claims.json` : deux dossiers sans `claim_id` puis CLM-SYN-001 | `process_dataset`, puis CLI `run` | `claim_id` `SANS-ID-001`, `SANS-ID-002`, `CLM-SYN-001` ; les deux premiers en R0 ; trois fichiers de résultat distincts | REQ-6, REQ-7 |
+| AC-12 | aucun LLM | lecture du module (imports relatifs résolus), puis `process` de CLM-SYN-001 et d'un dossier invalide avec `litellm` et `vericlaim.llm` rendus inimportables | aucun import de `litellm` ni `vericlaim.llm` ; une sonde d'import enregistre **zéro tentative** d'import de ces modules pendant les deux traitements ; les deux aboutissent avec l'ordre d'étapes d'AC-2 et d'AC-9 | REQ-1 |
+| AC-13 | (a) lot : deux dossiers sans `claim_id` puis CLM-SYN-001 ; (b) lot : un dossier sans `claim_id` puis CLM-SYN-001 renommé `SANS-ID-001` ; (c) lot : CLM-SYN-001 deux fois | `process_dataset`, puis CLI `run` | (a) `SANS-ID-001`, `SANS-ID-002`, `CLM-SYN-001`, les deux premiers en R0 ; (b) `SANS-ID-001-2` (R0) puis `SANS-ID-001` (non R0) ; (c) fichiers `CLM-SYN-001.json` et `CLM-SYN-001--002.json` ; dans chaque cas, autant de fichiers que de dossiers, chacun rechargé comme `ClaimOutcome` avec la décision attendue | REQ-6, REQ-7 |
 
 ## 6. Cas d'erreur et états
 

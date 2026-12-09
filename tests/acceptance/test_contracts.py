@@ -158,9 +158,7 @@ def test_ac7_decision_accepts_results_expectations_example() -> None:
         pytest.param(
             {"route": "human_review", "needs_human_review": False}, id="human_review_sans_flag"
         ),
-        pytest.param(
-            {"route": "automatic", "needs_human_review": True}, id="automatic_avec_flag"
-        ),
+        pytest.param({"route": "automatic", "needs_human_review": True}, id="automatic_avec_flag"),
         pytest.param(
             {"decision": "covered", "eligible_amount_eur": None}, id="covered_sans_montant"
         ),

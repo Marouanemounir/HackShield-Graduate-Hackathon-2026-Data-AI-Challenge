@@ -116,6 +116,17 @@ MIN_DECISION_CONFIDENCE: Final[float] = 0.6
 #: Maximum explainer calls before falling back to the deterministic template.
 EXPLAINER_MAX_ATTEMPTS: Final[int] = 3
 
+#: Fragments (case- and accent-insensitive) that disqualify an explainer proposal on any
+#: route: a fraud signal must never be presented as proof (SPEC-08, REQ-5).
+EXPLANATION_FORBIDDEN_TERMS: Final[tuple[str, ...]] = (
+    "fraud",
+    "tromp",
+    "mensong",
+    "malhonn",
+    "suspect",
+    "preuve de",
+)
+
 # --- SPEC-09 Orchestrator ----------------------------------------------------------------
 
 #: Per-specialist timeout, in seconds.

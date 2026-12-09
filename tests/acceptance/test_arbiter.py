@@ -394,3 +394,19 @@ def test_ac16_low_confidence_quote_triggers_r5() -> None:
 
     edge = decide(_with_quote_confidence(ac1_store(), 0.60))
     assert edge.rule == "R6"
+
+
+def test_ac17_neutrality_guard_applies_on_every_route() -> None:
+    store = with_fraud(ac1_store(), 0.5)
+    ref = decide(store)
+    assert ref.rule == "R6"
+    accusing = Accusing(list(ref.decision.citations))
+    res = decide(store, explainer=accusing)
+    assert res.rule == "R6"
+    assert res.decision.decision is CoverageDecision.COVERED
+    assert res.explainer_attempts == 3
+    assert res.decision.explanation == ref.decision.explanation
+    low = res.decision.explanation.lower()
+    for term in ("fraud", "tromp", "preuve de"):
+        assert term not in low
+    assert ErrorState.CITATION_INVALID not in res.decision.error_states
