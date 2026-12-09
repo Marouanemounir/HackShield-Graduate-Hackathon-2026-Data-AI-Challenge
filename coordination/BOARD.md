@@ -5,7 +5,7 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 
 | Ticket | Spec | Titre | Propriétaire | Relecteur | État | Branche | Jour |
 |---|---|---|---|---|---|---|---|
-| T-00 | SPEC-00 | Socle uv/Python 3.12, contrats Pydantic, interface `Specialist`, CLI vide | Claude | Codex | TODO | claude/T-00-scaffold | J1 |
+| T-00 | SPEC-00 | Socle uv/Python 3.12, contrats Pydantic, interface `Specialist`, CLI vide | Claude | Codex | G2 — arbitrage humain (réfutation r2) | claude/T-00-scaffold | J1 |
 | T-01 | SPEC-01 | Ingestion : validation du dossier, pièces manquantes, types non supportés | Claude | Codex | TODO | claude/T-01-ingest | J1 |
 | T-02 | SPEC-02 | Agent formulaire + police (dates, couverture, franchise) | Claude | Codex | TODO | claude/T-02-form | J1 |
 | T-03 | SPEC-03 | Agent document : extraction devis (montant, date, zone) + défense injection | Codex | Claude | TODO | codex/T-03-document | J1 |
