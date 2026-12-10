@@ -100,7 +100,7 @@ Ouvrir http://localhost:8501. **Soumettre CLM-SYN-001 une fois avant de présent
 1. **Déposer un dossier** : choisir CLM-SYN-001, « Analyser le dossier ». Montrer la décision (couvert, 1550 EUR, R6), le signal de fraude formulé comme un signal, les citations, puis les sous-onglets Preuves (identifiants `ev-*`), Trace et Lettre.
 2. Déposer CLM-SYN-003 : revue fraude, risque élevé, « un signal qui oriente vers une revue, pas une preuve ».
 3. Déposer CLM-SYN-002 : devis manquant, revue humaine (R3).
-4. **Revue humaine** : la file contient 003 et 002. Enregistrer une revue sur 002 avec les citations `C-03, ev-form-attachments` ; montrer qu'une citation inventée (`C-99`) est refusée ; le dossier sort de la file, et sa décision automatique reste inchangée.
+4. **Revue humaine** : la file contient 003 et 002. Enregistrer une revue sur 002 en citant la preuve `ev-form-attachments` et la clause `C-03` : le formulaire ne propose que des preuves du dossier et des clauses du contrat qui existent, et l'API refuse de toute façon une citation inventée (`C-99`, montrable dans `/docs`). Le dossier sort de la file, et sa décision automatique reste inchangée.
 5. **Tableau de bord** : répartition par traitement et par règle, puis les métriques du split caché (T-10).
 6. Option : http://127.0.0.1:8000/docs montre les routes de l'API.
 
