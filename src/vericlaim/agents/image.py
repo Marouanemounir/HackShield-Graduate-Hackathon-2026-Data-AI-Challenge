@@ -84,6 +84,7 @@ _LAPLACIAN_CENTRE: Final[float] = 4.0
 _WHITE: Final[tuple[int, int, int, int]] = (255, 255, 255, 255)
 _XLINK_HREF: Final[str] = "{http://www.w3.org/1999/xlink}href"
 _SLUG_SEPARATORS = re.compile(r"[^a-z0-9]+")
+_SVG_LENGTH = re.compile(r"^\s*([0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?)\s*(?:px)?\s*$")
 
 #: Fixed error sentences: nothing read from the attachment ever reaches a message (§3.6).
 _MESSAGES: Final[dict[str, tuple[ErrorState, str]]] = {
@@ -213,6 +214,13 @@ class _YoloDetector:
                     raise ModelUnavailableError("YOLO weights could not be loaded") from exc
             return self._model
 
+    def warmup(self) -> None:
+        """Load the model now, outside the timed path; a failure leaves the port absent."""
+        try:
+            self._load()
+        except Exception:  # the run falls back to model_unavailable
+            return
+
     def detect(self, image: Image.Image) -> Sequence[Detection]:
         model = self._load()
         results = model.predict(
@@ -274,6 +282,13 @@ class _ClipClassifier:
                     raise ModelUnavailableError("CLIP model could not be loaded") from exc
                 self._loaded = (torch, model, preprocess, tokenizer)
             return self._loaded
+
+    def warmup(self) -> None:
+        """Load the model now, outside the timed path; a failure leaves the port absent."""
+        try:
+            self._load()
+        except Exception:  # the run falls back to model_unavailable
+            return
 
     def probabilities(self, image: Image.Image, prompts: Sequence[str]) -> Sequence[float]:
         torch, model, preprocess, tokenizer = self._load()
@@ -347,23 +362,73 @@ def _flatten(image: Image.Image) -> Image.Image:
     return image.convert("RGB")
 
 
-def _rasterize(svg: str, zoom: float | None = None) -> Image.Image:
+def _rasterize(
+    svg: str,
+    zoom: float | None = None,
+    *,
+    width: int | None = None,
+    height: int | None = None,
+) -> Image.Image:
+    """Render with resvg; ``width`` and ``height`` together fit the image inside that box."""
     import resvg_py
     from PIL import Image
 
-    data = resvg_py.svg_to_bytes(svg_string=svg, skip_system_fonts=True, zoom=zoom)
+    data = resvg_py.svg_to_bytes(
+        svg_string=svg, skip_system_fonts=True, zoom=zoom, width=width, height=height
+    )
     rendered = Image.open(io.BytesIO(bytes(data)))
     rendered.load()
     return rendered
 
 
+def _svg_length(value: str | None) -> float | None:
+    """A plain or ``px`` length; any other unit or a percentage is treated as unreadable."""
+    match = _SVG_LENGTH.match(value or "")
+    if match is None:
+        return None
+    length = float(match.group(1))
+    return length if math.isfinite(length) and length > 0 else None
+
+
+def _svg_intrinsic_size(svg: str) -> tuple[float, float] | None:
+    """Width and height from the root attributes, completed by the viewBox ratio."""
+    root = ET.fromstring(svg)
+    width, height = _svg_length(root.get("width")), _svg_length(root.get("height"))
+    box: tuple[float, float] | None = None
+    parts = (root.get("viewBox") or "").replace(",", " ").split()
+    if len(parts) == 4:
+        try:
+            box_w, box_h = float(parts[2]), float(parts[3])
+        except ValueError:
+            box_w = box_h = 0.0
+        if math.isfinite(box_w) and math.isfinite(box_h) and box_w > 0 and box_h > 0:
+            box = (box_w, box_h)
+    if width is not None and height is not None:
+        return width, height
+    if box is not None:
+        if width is not None:
+            return width, width * box[1] / box[0]
+        if height is not None:
+            return height * box[0] / box[1], height
+        return box
+    return None
+
+
 def _render_svg(path: Path) -> Image.Image:
-    """Sanitised SVG rendered at its intrinsic size, long side capped (§3.2)."""
+    """Sanitised SVG rendered once, its long side capped before the first render (§3.2)."""
+    from PIL import Image
+
     svg = _sanitize_svg(path.read_text(encoding="utf-8"))
-    rendered = _rasterize(svg)
-    long_side = max(rendered.size)
-    if long_side > IMAGE_SVG_MAX_SIDE_PX:
-        rendered = _rasterize(svg, IMAGE_SVG_MAX_SIDE_PX / long_side)
+    size = _svg_intrinsic_size(svg)
+    if size is None:
+        # Unreadable intrinsic size: render inside the bounded square, aspect kept.
+        rendered = _rasterize(svg, width=IMAGE_SVG_MAX_SIDE_PX, height=IMAGE_SVG_MAX_SIDE_PX)
+    else:
+        long_side = max(size)
+        zoom = IMAGE_SVG_MAX_SIDE_PX / long_side if long_side > IMAGE_SVG_MAX_SIDE_PX else None
+        rendered = _rasterize(svg, zoom)
+    if max(rendered.size) > IMAGE_SVG_MAX_SIDE_PX:  # rounding guard, never a second render
+        rendered.thumbnail((IMAGE_SVG_MAX_SIDE_PX, IMAGE_SVG_MAX_SIDE_PX), Image.Resampling.LANCZOS)
     return _flatten(rendered)
 
 
@@ -634,6 +699,30 @@ class ImageSpecialist:
         self._zero_shot: ZeroShotClassifier | None = (
             default_zero_shot() if isinstance(zero_shot, _Default) else zero_shot
         )
+
+    def warmup(self) -> None:
+        """Preload the default models without analysing anything; never raises.
+
+        Called by ``Pipeline.warmup()`` at start-up. A port without ``warmup`` (an injected
+        double) is left alone; a failing load is logged and keeps its fallback.
+        """
+        for port_name, port in (("detector", self._detector), ("zero_shot", self._zero_shot)):
+            hook = getattr(port, "warmup", None)
+            if not callable(hook):
+                continue
+            try:
+                hook()
+            except Exception as exc:  # warm-up must never stop the start-up
+                _LOGGER.warning(
+                    json.dumps(
+                        {
+                            "step": "image_warmup",
+                            "port": port_name,
+                            "status": "error",
+                            "detail": type(exc).__name__,
+                        }
+                    )
+                )
 
     async def run(self, ctx: ClaimContext) -> SpecialistResult:
         started = perf_counter()
