@@ -1,6 +1,6 @@
 # Script de démonstration (5 à 8 minutes)
 
-Ce script suit le format imposé par `SUBMISSION.md`. Toutes les commandes se lancent depuis la racine du dépôt, sans clé d'API. Si l'interface Streamlit (T-11) est prête, on montre les mêmes étapes dans l'interface. Sinon, ce script en ligne de commande suffit.
+Ce script suit le format imposé par `SUBMISSION.md`. Toutes les commandes se lancent depuis la racine du dépôt, sans clé d'API. L'API et l'interface Streamlit (T-11) sont prêtes : on peut dérouler les étapes 1 à 5 dans l'interface (voir « Variante interface » plus bas). Ce script en ligne de commande reste le plan de secours.
 
 **Préparation (avant la soutenance, une fois) :**
 
@@ -85,6 +85,24 @@ Résultat attendu : l'injection est détectée (`prompt_injection: instruction d
 
 - Montrer les chiffres du split caché : `results/metrics.json` et les graphiques de `results/` (T-10).
 - Montrer `coordination/BOARD.md` et un verdict dans `reviews/` : « Chaque ticket est écrit par une IA et relu par l'autre (Claude Code et Codex), les tests sont écrits avant le code et gelés après revue, et la fusion est faite par un humain. »
+
+## Variante interface (Streamlit)
+
+Dans deux terminaux, avant la soutenance :
+
+```bash
+uv run --extra vision uvicorn vericlaim.api:create_app --factory
+uv run --extra vision streamlit run ui/app.py
+```
+
+Ouvrir http://localhost:8501. **Soumettre CLM-SYN-001 une fois avant de présenter** : la première soumission charge les modèles de vision (environ 20 s), les suivantes prennent moins d'une seconde. Pour repartir d'une liste vide, arrêter l'API et supprimer `.runs/`.
+
+1. **Déposer un dossier** : choisir CLM-SYN-001, « Analyser le dossier ». Montrer la décision (couvert, 1550 EUR, R6), le signal de fraude formulé comme un signal, les citations, puis les sous-onglets Preuves (identifiants `ev-*`), Trace et Lettre.
+2. Déposer CLM-SYN-003 : revue fraude, risque élevé, « un signal qui oriente vers une revue, pas une preuve ».
+3. Déposer CLM-SYN-002 : devis manquant, revue humaine (R3).
+4. **Revue humaine** : la file contient 003 et 002. Enregistrer une revue sur 002 avec les citations `C-03, ev-form-attachments` ; montrer qu'une citation inventée (`C-99`) est refusée ; le dossier sort de la file, et sa décision automatique reste inchangée.
+5. **Tableau de bord** : répartition par traitement et par règle, puis les métriques du split caché (T-10).
+6. Option : http://127.0.0.1:8000/docs montre les routes de l'API.
 
 ## Plan B
 

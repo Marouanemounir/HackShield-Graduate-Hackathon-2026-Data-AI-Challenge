@@ -79,9 +79,11 @@ Les cinq questions de `SUBMISSION.md`, puis les questions probables du jury. Cha
 
 **Coût et latence ?** En mode déterministe : environ 1 à 7 ms par dossier sur CPU, et 0 € de coût. Les modèles de vision se chargent au démarrage (`warmup`), avec un délai de 120 s pour l'agent image. Le coût LLM éventuel est limité à l'explication, avec un cache disque.
 
+**L'interface ou l'API décident-elles quelque chose ?** Non. L'API valide l'enveloppe HTTP (taille, type réel des pièces, noms assainis), lance le même pipeline que la ligne de commande et sert l'issue telle quelle. Une revue humaine est ajoutée à part, avec des citations vérifiées, et ne réécrit jamais la décision automatique. L'interface Streamlit n'appelle que l'API.
+
 **Que feriez-vous avec plus de temps ?**
 - Des photos réelles annotées.
 - Un explicateur LLM au rendu structuré.
 - Une calibration de la fraude sur des données locales.
-- Une interface de revue humaine avec retour d'expérience vers les seuils.
+- Le retour des revues humaines, déjà enregistrées par l'API, vers le réglage des seuils.
 - Des tests adverses (red team) sur les règles.
