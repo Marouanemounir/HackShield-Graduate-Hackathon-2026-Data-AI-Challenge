@@ -5,13 +5,16 @@ description = "VeriClaim — explainable and traceable auto-claim triage (HackSh
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi>=0.167.0",
     "lightgbm>=4.7.0",
     "numpy>=2.5.5",
     "pillow>=13.0.0",
     "pydantic>=2.9",
     "pypdf>=7.3.1",
+    "python-multipart>=0.0.34",
     "rank-bm25>=0.2.2",
     "resvg-py>=0.5.0",
+    "uvicorn>=0.56.0",
 ]
 
 [project.optional-dependencies]
@@ -31,6 +34,7 @@ dev = [
     "jsonschema>=4.23",
     "ruff>=0.8",
     "mypy>=1.13",
+    "httpx>=0.29.0",
 ]
 training = [
     "ipykernel>=7.4.0",
@@ -60,6 +64,10 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Embedded CSS of the PDF report builder: one rule per line reads better than wrapped rules.
+"report/build_pdf.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

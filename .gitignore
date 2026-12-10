@@ -25,5 +25,7 @@ eval/hidden/
 !models/*.pt
 mlruns/
 .cache/
+# Dossiers soumis à l'API (T-11) : données locales, jamais versionnées
+.runs/
 # Jeux synthétiques du banc T-10 (pièces et vérités terrain)
 eval/generated/
