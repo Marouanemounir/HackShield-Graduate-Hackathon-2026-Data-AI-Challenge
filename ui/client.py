@@ -186,7 +186,8 @@ def fraud_text(risk: str, signals: Sequence[str]) -> str:
     label = FRAUD_LABELS.get(risk, risk)
     text = f"Signal de fraude : {label}"
     if signals:
-        text += f" ({', '.join(signals)})"
+        cleaned = [s.strip().rstrip(".") for s in signals if s.strip()]
+        text += f" ({'; '.join(cleaned)})"
     return text + ". C'est un signal qui oriente vers une revue, pas une preuve."
 
 

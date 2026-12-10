@@ -70,6 +70,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 # Embedded CSS of the PDF report builder: one rule per line reads better than wrapped rules.
 "report/build_pdf.py" = ["E501"]
+# HTML markup of the Streamlit case file: long attribute strings read better unbroken.
+"ui/app.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
