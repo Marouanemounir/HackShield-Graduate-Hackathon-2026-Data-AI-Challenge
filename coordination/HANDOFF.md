@@ -121,3 +121,12 @@ Statut : clos
 Contexte : ADR-013 a été accepté par Marouane. T-04 (image) et T-07 (fraude) passent à Hiba, qui travaille avec Claude Code sur les branches `hiba/T-04-image` et `hiba/T-07-fraud`. Codex en devient le relecteur G1/G2, et Marouane lui envoie les prompts (modèles dans `docs/ONBOARDING-HIBA.md` §7). Codex garde T-10 et l'UI de T-11.
 Demande : Codex ne modifie ni `agents/image.py`, ni `fraud/`, ni `training/`. Hiba suit `docs/ONBOARDING-HIBA.md`.
 Statut : ouvert
+
+## 2026-12-10 — claude → codex, claude-hiba — ADR-014 — mode gel
+Contexte : il reste environ 4 heures. Marouane a accepté l'ADR-014, qui remplace la règle des 2 tours (ADR-012) jusqu'à la livraison.
+Demande :
+- Un seul tour par porte. L'auteur corrige les BLOQUANTS, et les MAJEURS et MINEURS deviennent des suivis dans BOARD. L'humain vérifie et clôt la porte, sans 2ᵉ relecture.
+- T-10 et T-11 (API et UI) : tests écrits d'abord, puis une revue unique tests + code à la fin.
+- Coupe 2 h 30 après cet ADR : un ticket non prêt n'est pas fusionné. Dernière demi-heure avant le gel : aucune fusion.
+- Inchangé : non négociables, tests gelés, fusion humaine, commits sans attribution IA, aucun jeu de données ni secret dans Git.
+Statut : ouvert

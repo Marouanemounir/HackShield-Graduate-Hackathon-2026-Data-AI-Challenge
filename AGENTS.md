@@ -90,7 +90,9 @@ SPEC ─► G1 revue spec+tests (autre IA) ─► RED ─► GREEN ─► REFACT
 6. **G2** — revue croisée du diff par l'autre IA (skill `vc-xreview` ; le prompt de revue est envoyé à l'autre IA par l'humain). Verdict `APPROVE` ou `REQUEST_CHANGES` dans `reviews/T-xx-G2-<reviewer>.md`. Chaque constat bloquant est corrigé ou réfuté par écrit.
 7. **MERGE** — un humain (Marouane ou Hiba) fusionne dans la branche d'équipe et passe le ticket à `DONE`.
 
-**Convergence des revues (ADR-012)** : au plus **2 tours par porte**, en **24 h** maximum. À chaque tour, l'auteur traite chaque constat : corrigé, ou réfuté par écrit si la correction est disproportionnée au regard du risque. Après le 2ᵉ tour, les constats non BLOQUANTS restants deviennent des suivis notés dans `coordination/BOARD.md`, et l'humain tranche les BLOQUANTS contestés puis clôt la porte.
+**Mode gel (ADR-014, en vigueur jusqu'à la livraison)** : **un seul tour par porte**. L'auteur corrige les BLOQUANTS et inscrit le reste en suivis dans `BOARD.md`. L'humain vérifie les bloquants et clôt la porte, sans 2ᵉ relecture. Les tickets qui n'ont pas encore passé la G1 ont une **revue unique tests + code** à la fin. Règle de coupe : un ticket non prêt 2 h 30 après l'ADR n'est pas fusionné, et rien de nouveau n'est fusionné dans la dernière demi-heure avant le gel. Les non négociables, les tests gelés et la fusion humaine ne changent pas.
+
+**Convergence des revues (ADR-012, suspendue par ADR-014)** : au plus **2 tours par porte**, en **24 h** maximum. À chaque tour, l'auteur traite chaque constat : corrigé, ou réfuté par écrit si la correction est disproportionnée au regard du risque. Après le 2ᵉ tour, les constats non BLOQUANTS restants deviennent des suivis notés dans `coordination/BOARD.md`, et l'humain tranche les BLOQUANTS contestés puis clôt la porte.
 
 Si un test gelé est faux : on ne le modifie pas en silence. On ouvre une entrée `HANDOFF` « test contesté », l'autre IA tranche, l'humain valide.
 

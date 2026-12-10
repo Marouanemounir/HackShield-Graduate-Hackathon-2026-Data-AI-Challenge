@@ -1,7 +1,7 @@
 # Tableau des tickets
 
 États : `TODO` → `SPEC` → `G1` → `RED` → `GREEN` → `REFACTOR` → `G2` → `DONE` (ou `BLOCKED`).
-Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humain**. T-04 et T-07 : autrice Hiba avec Claude Code, relecteur Codex (ADR-013).
+Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humain**. **Mode gel (ADR-014)** : un seul tour par porte ; l'humain clôt la porte après correction des bloquants ; revue unique tests + code pour T-10 et T-11. T-04 et T-07 : autrice Hiba avec Claude Code, relecteur Codex (ADR-013).
 
 | Ticket | Spec | Titre | Propriétaire | Relecteur | État | Branche | Jour |
 |---|---|---|---|---|---|---|---|
@@ -22,6 +22,16 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 ## Chemin critique
 
 T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → **4 cas verts fin J1** → T-04, T-07, T-10 → T-11 → T-12.
+
+## Planning de fin (ADR-014)
+
+| Créneau | Travail |
+|---|---|
+| H+0 → H+2 | GREEN de T-04 et T-07 (Hiba), T-10 (Codex), API T-11 (Claude), UI T-11 (Codex) |
+| H+2 → H+2h30 | Revues en un tour, puis fusions par l'humain. **Coupe à H+2h30** : un ticket non prêt n'est pas fusionné. |
+| H+2h30 → H+3h | Intégration de l'image et de la fraude dans le pipeline (Claude), banc T-10 sur le split caché (Codex) |
+| H+3 → H+3h30 | README et rapport avec les vrais chiffres (Claude), répétition de la démo (Marouane, Hiba) |
+| Dernière demi-heure | Aucune nouvelle fusion : tests finaux, vérification des secrets, poussée finale |
 
 ## Suivis de revue
 
