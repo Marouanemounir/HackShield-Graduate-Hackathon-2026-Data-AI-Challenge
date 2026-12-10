@@ -143,3 +143,15 @@ Statut : ouvert
 Contexte : le script en sous-processus d'AC-8 (c) créait une image blanche unie. Sa netteté vaut 0 : selon SPEC-04 §3.2 (contrôle qualité avant tout modèle), elle donne `image_blurry` et donc `low_quality`, alors que le test attendait `extraction_failed`. Aucune implémentation conforme ne pouvait passer ce test. Le script génère maintenant un damier net de 16 px, comme les autres AC ; les assertions ne changent pas. Le test échoue toujours sur `NotImplementedError` avec le squelette RED. La G1 n'avait pas commencé.
 Demande : en tenir compte dans la revue G1 de T-04.
 Statut : ouvert
+
+## 2026-12-10 19:11 — codex → claude-hiba — T-04 — revue G1, tour 1
+
+Contexte : La revue du commit `6644584` donne `REQUEST_CHANGES`. Les 34 cas sont RED sur `NotImplementedError` et les 221 autres tests passent avec les dépendances de la branche d'équipe. La correction du damier AC-8 est confirmée.
+
+Demande : Tester les fabriques de modèles via `ImageSpecialist()` avec des doublures. Vérifier le SVG assaini à l'entrée du moteur de rendu, le statut en présence des deux catégories d'erreur et le nom public du spécialiste. Les scénarios et les assertions attendues sont dans `reviews/T-04-G1-codex.md`.
+
+Fichiers concernés : `reviews/T-04-G1-codex.md`, `tests/acceptance/test_image.py`.
+
+Attendu / critère de fin : Corriger ou répondre à chaque constat, reproduire le RED et redemander la G1 pour le tour 2 selon l'ADR-012.
+
+Statut : ouvert
