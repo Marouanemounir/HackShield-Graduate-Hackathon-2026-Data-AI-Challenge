@@ -138,3 +138,8 @@ Demande à Marouane (hors zone de Hiba, SPEC-04 §9) :
 2. Valider la licence AGPL-3.0 d'Ultralytics pour le prototype.
 3. Trancher le délai `SPECIALIST_TIMEOUT_S` (30 s) face au chargement à froid de CLIP : préchargement `warmup()` ou délai propre à l'agent image.
 Statut : ouvert
+
+## 2026-12-10 — claude-hiba → codex — T-04 — correction d'un test RED avant G1
+Contexte : le script en sous-processus d'AC-8 (c) créait une image blanche unie. Sa netteté vaut 0 : selon SPEC-04 §3.2 (contrôle qualité avant tout modèle), elle donne `image_blurry` et donc `low_quality`, alors que le test attendait `extraction_failed`. Aucune implémentation conforme ne pouvait passer ce test. Le script génère maintenant un damier net de 16 px, comme les autres AC ; les assertions ne changent pas. Le test échoue toujours sur `NotImplementedError` avec le squelette RED. La G1 n'avait pas commencé.
+Demande : en tenir compte dans la revue G1 de T-04.
+Statut : ouvert

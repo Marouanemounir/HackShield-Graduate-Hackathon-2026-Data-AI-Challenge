@@ -618,7 +618,14 @@ _NO_HEAVY_IMPORT_SCRIPT = textwrap.dedent(
     sparse = work / "big.pt"
     with sparse.open("wb") as handle:
         handle.truncate(26 * 1024 * 1024)
-    Image.new("RGB", (320, 320), "white").save(work / "a.png")
+    # Sharp 16 px checkerboard: the image must pass the quality gate (SPEC-04 §3.2)
+    # so that the missing models, not the image, decide the status.
+    board = Image.new("RGB", (320, 320), "white")
+    for x in range(0, 320, 16):
+        for y in range(0, 320, 16):
+            if (x // 16 + y // 16) % 2:
+                board.paste((0, 0, 0), (x, y, x + 16, y + 16))
+    board.save(work / "a.png")
     missing = default_detector(work / "absent.pt") is None
     oversized = default_detector(sparse) is None
     claim = Claim.model_validate({
