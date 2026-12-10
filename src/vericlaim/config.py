@@ -306,5 +306,37 @@ FRAUD_SIGNAL_FORBIDDEN_TERMS: Final[tuple[str, ...]] = (
 #: Versioned model artifact (LightGBM text model, calibrator JSON, model card).
 FRAUD_MODEL_DIR: Final[Path] = Path(__file__).resolve().parents[2] / "training" / "artifacts"
 
+#: The only files of FRAUD_MODEL_DIR: written by the notebook, versioned, read by the loader.
+#: Every other training output (SHAP figure, CV tables...) stays outside the repository.
+FRAUD_ARTIFACT_FILES: Final[tuple[str, ...]] = (
+    "fraud_lgbm.txt",
+    "fraud_calibrator.json",
+    "fraud_model_card.json",
+)
+
 #: Largest accepted artifact file, in bytes.
 FRAUD_MODEL_MAX_BYTES: Final[int] = 5_000_000
+
+#: SPEC-04 severity of a usable photo that shows no damage (``no_visible_damage``).
+FRAUD_NO_DAMAGE_SEVERITY: Final[str] = "none"
+
+#: Shape a model version must have, after the same normalisation as the descriptions
+#: (accents removed, case folded), to be copied into the ``prior_probability`` description
+#: (SPEC-07 §3.7). A version that does not match, or that contains a term of
+#: FRAUD_SIGNAL_FORBIDDEN_TERMS, is replaced by FRAUD_UNKNOWN_MODEL_VERSION.
+FRAUD_MODEL_VERSION_PATTERN: Final[str] = r"^[a-z0-9][a-z0-9.-]{0,39}$"
+FRAUD_UNKNOWN_MODEL_VERSION: Final[str] = "inconnue"
+
+#: Stratified train/val/test fractions of the Kaggle split. The loader checks that each
+#: part of the model card has round(rows x fraction) rows, within FRAUD_SPLIT_SIZE_TOLERANCE,
+#: and a prevalence within FRAUD_SPLIT_PREVALENCE_TOLERANCE of the whole dataset.
+FRAUD_SPLIT_FRACTIONS: Final[tuple[float, float, float]] = (0.6, 0.2, 0.2)
+FRAUD_SPLIT_SIZE_TOLERANCE: Final[int] = 1
+FRAUD_SPLIT_PREVALENCE_TOLERANCE: Final[float] = 0.005
+
+#: Minimum test quality of a deliverable prior (SPEC-07 §7): below it the notebook refuses
+#: to export and the loader refuses the model card (rules-only scoring). The test PR-AUC
+#: must also exceed the test prevalence, and the capped prior must have a zero false
+#: positive rate at FRAUD_MEDIUM_THRESHOLD and at FRAUD_REVIEW_THRESHOLD.
+FRAUD_MIN_ROC_AUC: Final[float] = 0.55
+FRAUD_MAX_ECE: Final[float] = 0.03

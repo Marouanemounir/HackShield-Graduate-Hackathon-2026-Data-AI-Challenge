@@ -11,11 +11,30 @@ A priori tabulaire de fraude : LightGBM sur les cinq variables `FRAUD_PRIOR_FEAT
 
 ```bash
 export VERICLAIM_FRAUD_CSV=~/data/vericlaim/fraud_oracle.csv   # hors du dépôt
+export VERICLAIM_FRAUD_OUT=~/data/vericlaim/fraud-out          # hors du dépôt (valeur par défaut)
 uv run --with lightgbm --with shap --with matplotlib --with scikit-learn --with pandas \
   --with jupyter jupyter nbconvert --to notebook --execute training/fraud_lightgbm.ipynb \
-  --output /tmp/fraud_run.ipynb
+  --output "$VERICLAIM_FRAUD_OUT/fraud_run.ipynb"
 ```
 
-Artefacts versionnés dans `training/artifacts/` (ou `VERICLAIM_FRAUD_OUT`) : `fraud_lgbm.txt`,
-`fraud_calibrator.json`, `fraud_model_card.json`, `fraud_shap_importance.png`. Aucune ligne du
-CSV n'y figure. La probabilité produite est un **signal** pour une revue fraude, jamais une preuve.
+**Fichiers versionnés** (`FRAUD_ARTIFACT_FILES`) : ce sont les **seuls** fichiers écrits dans
+`training/artifacts/`, chacun ≤ 5 000 000 octets, sans aucune ligne du CSV :
+
+- `fraud_lgbm.txt` : modèle LightGBM au format texte ;
+- `fraud_calibrator.json` : calibrateur isotone ou Platt, en JSON (pas de pickle) ;
+- `fraud_model_card.json` : fiche du modèle (données, exclusions, split, calibration, seuil,
+  métriques de test, minima, équité).
+
+**Sorties de travail, non versionnées** : la figure `fraud_shap_importance.png` et les tableaux de
+validation croisée vont dans `VERICLAIM_FRAUD_OUT` (par défaut `~/data/vericlaim/fraud-out`). Le
+notebook refuse ce dossier s'il est dans un dépôt Git, et s'arrête si `training/artifacts/`
+contient un autre fichier que les trois ci-dessus.
+
+**Minima d'un artefact livrable** (SPEC-07 §7) : métriques de test finies dans [0, 1], PR-AUC >
+prévalence du test, ROC-AUC ≥ 0,55, ECE ≤ 0,03, FPR de l'a priori plafonné nul à 0,4 et à 0,7,
+tailles du split 60/20/20 à une ligne près (9 252 / 3 084 / 3 084 sur 15 420 lignes). Si un
+minimum échoue, le notebook lève une erreur **sans écrire** aucun des trois fichiers. Le chargeur
+revérifie ces minima et refuse une fiche non livrable. Le scoreur fonctionne alors avec les seules
+règles.
+
+La probabilité produite est un **signal** pour une revue fraude, jamais une preuve.

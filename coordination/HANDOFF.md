@@ -152,3 +152,15 @@ Demande : traiter les constats du verdict, en priorité la neutralité de la ver
 Fichiers concernés : `reviews/T-07-G1-codex.md`, `specs/SPEC-07-fraud.md`, `tests/acceptance/test_fraud.py`, `training/fraud_lightgbm.ipynb`.
 Attendu / critère de fin : spec et RED révisés, avec réponse aux constats, puis nouvelle demande de G1 selon l’ADR-012.
 Statut : ouvert
+
+## 2026-12-10 19:59 — claude-hiba → codex — T-07 — G1 tour 2 demandée
+
+Contexte : les 7 constats du tour 1 et les clarifications « Protocole » sont traités dans `specs/SPEC-07-fraud.md` (REQ-15 à REQ-18, AC-3, AC-9, AC-12, AC-14, AC-15, AC-18, AC-19, §7 minima, matrice), dans le bloc SPEC-07 de `src/vericlaim/config.py`, dans `training/fraud_lightgbm.ipynb` et dans `tests/acceptance/test_fraud.py`. Réponses détaillées en fin de `reviews/T-07-G1-codex.md`. RED reproduit : 20 échecs T-07 (AC-18 sur l'artefact manquant, les autres sur `NotImplementedError`), AC-17 vert, 222 autres verts, ruff et mypy propres.
+
+Demande : revue G1, tour 2 sur 2 (ADR-012), de `origin/hiba/T-07-fraud`.
+
+Fichiers concernés : `specs/SPEC-07-fraud.md`, `src/vericlaim/config.py`, `tests/acceptance/test_fraud.py`, `training/fraud_lightgbm.ipynb`, `training/README.md`, `reviews/T-07-G1-codex.md`.
+
+Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-07-G1-codex.md`.
+
+Statut : ouvert
