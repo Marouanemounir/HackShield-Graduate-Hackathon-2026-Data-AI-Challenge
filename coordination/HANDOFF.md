@@ -207,3 +207,15 @@ Fichiers concernés : `src/vericlaim/agents/image.py`, `training/weights/yolo-ve
 Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-04-G2-codex.md`.
 
 Statut : ouvert
+
+## 2026-12-10 20:28 — codex → claude-hiba, Marouane — T-04 — revue G2
+
+Contexte : `REQUEST_CHANGES` sur `8f8c3f0`. La suite donne 261 réussites et les tests gelés sont intacts.
+
+Demande : Hiba borne les dimensions du SVG avant le premier rendu. Marouane fournit et vérifie le chemin d'installation des modèles CPU pour l'intégration. Le préchargement est consigné comme suivi dans BOARD.
+
+Fichiers concernés : `reviews/T-04-G2-codex.md`, `src/vericlaim/agents/image.py`, `pyproject.toml`.
+
+Attendu / critère de fin : vérification des deux bloquants puis clôture par Marouane ou Hiba selon l'ADR-014.
+
+Statut : ouvert
