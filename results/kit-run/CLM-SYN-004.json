@@ -15,7 +15,9 @@
     "confidence": 1.0,
     "needs_human_review": false,
     "explanation": "Un incident de type mechanical_failure n'est pas couvert par les garanties de la police. Clause(s) appliquée(s) : C-02.",
-    "error_states": []
+    "error_states": [
+      "invalid_input"
+    ]
   },
   "fraud_risk": "low",
   "rule": "R2",
@@ -257,59 +259,72 @@
     {
       "step": "ingest",
       "status": "ok",
-      "duration_ms": 0.408,
+      "duration_ms": 0.265,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:form",
       "status": "ok",
-      "duration_ms": 0.191,
+      "duration_ms": 0.131,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:contract",
       "status": "ok",
-      "duration_ms": 0.466,
+      "duration_ms": 0.507,
+      "attempts": 1,
+      "detail": ""
+    },
+    {
+      "step": "specialist:image",
+      "status": "invalid_input",
+      "duration_ms": 0.05,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:document",
       "status": "ok",
-      "duration_ms": 0.626,
+      "duration_ms": 0.725,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "consistency",
       "status": "ok",
-      "duration_ms": 0.123,
+      "duration_ms": 0.125,
       "attempts": 1,
       "detail": "inconsistent"
     },
     {
       "step": "fraud",
       "status": "ok",
-      "duration_ms": 0.01,
+      "duration_ms": 0.011,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "arbiter",
       "status": "ok",
-      "duration_ms": 0.109,
+      "duration_ms": 0.104,
       "attempts": 1,
       "detail": "R2 automatic"
     },
     {
       "step": "letter",
       "status": "ok",
-      "duration_ms": 0.015,
+      "duration_ms": 0.017,
       "attempts": 1,
       "detail": ""
     }
   ],
-  "specialist_errors": []
+  "specialist_errors": [
+    {
+      "state": "invalid_input",
+      "message": "no_image: aucune photo de dommage dans le dossier.",
+      "source_ref": "claim#/attachments"
+    }
+  ]
 }

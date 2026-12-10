@@ -23,7 +23,7 @@ uv run python -m vericlaim.cli run data/synthetic-dataset --out out/
 La dernière commande traite les 4 dossiers du kit et écrit un fichier JSON par dossier (décision, EvidenceStore, trace, lettre) et un `summary.json`. Résultats attendus et obtenus : [results/kit-results.md](results/kit-results.md). Exemple de décision : [results/example-decision.json](results/example-decision.json).
 
 Composants optionnels :
-- **Vision** : `uv pip install ultralytics open-clip-torch`, plus des poids YOLO entraînés sur VehiDE (notebook [training/](training/)).
+- **Vision (agent image T-04)** : `uv sync --extra vision` installe PyTorch en version CPU, YOLO et CLIP. Les poids YOLO entraînés sur VehiDE (19 Mo) sont versionnés dans `training/weights/` (notebook [training/yolo_vehide.ipynb](training/yolo_vehide.ipynb), mAP50 par classe dans [results/T-04-yolo.md](results/T-04-yolo.md)). Sans cette option, l'agent image n'est pas branché et le dossier est décidé sur les autres modalités. Attention : un simple `uv run` resynchronise l'environnement et retire la vision. Utilisez `uv run --extra vision …`.
 - **Entraînement fraude** : `uv sync --group training`, avec le jeu Kaggle CC0 stocké hors du dépôt.
 
 ## Architecture
@@ -96,7 +96,7 @@ Après la G1, les tests sont gelés et ne peuvent plus être affaiblis. Les verd
 - **Coût** : 0 € en mode déterministe. Avec un LLM, seule l'explication est générée, avec un cache disque et des données synthétiques uniquement.
 - **Données** : uniquement synthétiques. Le jeu de fraude Kaggle (CC0) et VehiDE (Apache 2.0) sont utilisés hors du dépôt. Aucune donnée personnelle ni aucun secret n'est versionné.
 - **Fraude** : l'a priori LightGBM est appris sur une autre population (États-Unis). Il est plafonné et ne peut pas, à lui seul, envoyer un dossier en revue fraude. Les variables sensibles (sexe, âge, situation familiale) sont exclues.
-- **Vision** : sans poids YOLO, l'agent se replie sur CLIP. Sans aucun modèle, il donne `extraction_failed` et le dossier part en revue humaine. Les métadonnées `<title>` et `<desc>` des SVG ne sont jamais utilisées comme preuve.
+- **Vision** : sans poids YOLO, l'agent se replie sur CLIP. Les métadonnées `<title>` et `<desc>` des SVG ne sont jamais utilisées comme preuve, et les SVG sont rendus avec une taille bornée. Sur les dessins SVG du kit, YOLO, entraîné sur des photos réelles, ne détecte aucun dommage (`severity = none`) et la zone proposée par CLIP est approximative. La cohérence ignore donc cette zone, et les décisions ne changent pas. Coût mesuré sur CPU : environ 1 s pour charger les modèles au démarrage (`warmup`, 3 min au tout premier lancement, le temps de télécharger CLIP), puis environ 0,3 s par image, pour 1,8 Go de mémoire.
 - **Non mesuré** : la qualité sur de vraies photos de sinistres, les documents scannés de mauvaise qualité, et la robustesse face à un fraudeur qui connaîtrait les règles.
 
 ## Arborescence

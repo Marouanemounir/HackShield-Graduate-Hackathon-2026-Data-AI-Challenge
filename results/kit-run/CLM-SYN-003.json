@@ -223,6 +223,28 @@
         "attributes": {
           "reference": "DEV-001"
         }
+      },
+      {
+        "evidence_id": "ev-image-damage-left-side",
+        "source_type": "image",
+        "source_ref": "../sample-claim/damage-left-side.svg",
+        "claim": "L'image ne montre aucun dommage visible sur la zone coffre.",
+        "confidence": 0.4677,
+        "attributes": {
+          "zone": "coffre",
+          "severity": "none",
+          "damage_type": "none",
+          "damage_confidence": 1.0,
+          "zone_confidence": 0.4677,
+          "model": "yolo",
+          "model_version": "sha256:01a17d1b1670",
+          "zone_model_version": "ViT-B-32/laion2b_s34b_b79k",
+          "boxes": [],
+          "width": 1200,
+          "height": 700,
+          "sharpness": 515.0943,
+          "rasterized_from_svg": true
+        }
       }
     ],
     "fraud": {
@@ -243,56 +265,63 @@
     {
       "step": "ingest",
       "status": "ok",
-      "duration_ms": 0.223,
+      "duration_ms": 0.425,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:form",
       "status": "ok",
-      "duration_ms": 0.081,
+      "duration_ms": 0.164,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:contract",
       "status": "ok",
-      "duration_ms": 0.328,
+      "duration_ms": 0.677,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:document",
       "status": "ok",
-      "duration_ms": 0.618,
+      "duration_ms": 53.19,
+      "attempts": 1,
+      "detail": ""
+    },
+    {
+      "step": "specialist:image",
+      "status": "ok",
+      "duration_ms": 355.03,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "consistency",
       "status": "ok",
-      "duration_ms": 0.134,
+      "duration_ms": 0.191,
       "attempts": 1,
       "detail": "inconsistent"
     },
     {
       "step": "fraud",
       "status": "ok",
-      "duration_ms": 0.01,
+      "duration_ms": 0.014,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "arbiter",
       "status": "ok",
-      "duration_ms": 0.21,
+      "duration_ms": 0.152,
       "attempts": 1,
       "detail": "R4 fraud_review"
     },
     {
       "step": "letter",
       "status": "ok",
-      "duration_ms": 0.033,
+      "duration_ms": 0.024,
       "attempts": 1,
       "detail": ""
     }

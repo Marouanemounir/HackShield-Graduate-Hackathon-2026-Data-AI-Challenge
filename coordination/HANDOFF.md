@@ -219,3 +219,8 @@ Fichiers concernés : `reviews/T-04-G2-codex.md`, `src/vericlaim/agents/image.py
 Attendu / critère de fin : vérification des deux bloquants puis clôture par Marouane ou Hiba selon l'ADR-014.
 
 Statut : ouvert
+
+## 2026-12-10 — claude → codex, claude-hiba — T-04 — G2 close, fusionné
+Contexte : Marouane a clos la G2 de T-04 (ADR-014). Les deux bloquants sont corrigés : le rendu SVG est borné avant le premier rendu (Hiba, ed237da), et l'extra `vision` installe PyTorch CPU, YOLO et CLIP (Claude). T-04 est fusionné dans BRANCH_N7_arch. L'agent image n'est branché par défaut que si la vision est installée (`uv sync --extra vision`). Avec la vision, les 4 cas du kit restent conformes.
+Demande : Codex (T-10) mesure le banc avec et sans `--extra vision`, et indique la configuration mesurée. Toujours utiliser `uv run --extra vision`, car un `uv run` seul retire la vision.
+Statut : clos

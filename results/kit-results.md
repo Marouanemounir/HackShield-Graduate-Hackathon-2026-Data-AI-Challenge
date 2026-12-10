@@ -17,7 +17,7 @@ Sorties complètes par dossier (décision, EvidenceStore validé, trace, lettre)
 
 **4/4 conformes** sur la décision, la route, le risque et les clauses requises. 100 % des citations pointent vers une preuve ou une clause existante de l'EvidenceStore : c'est garanti par le validateur à trois niveaux, sinon la décision est rejetée.
 
-Configuration mesurée : formulaire et police (T-02), document PDF (T-03), RAG contrat (T-05), cohérence (T-06), arbitre déterministe (T-08), orchestrateur (T-09). L'agent image (T-04) et le scoreur de fraude appris (T-07) ne sont pas encore branchés : le risque `high` de CLM-SYN-003 vient de la règle de cohérence R4, pas d'un score appris.
+Configuration mesurée : formulaire et police (T-02), document PDF (T-03), RAG contrat (T-05), cohérence (T-06), arbitre déterministe (T-08), orchestrateur (T-09). Avec `--extra vision`, l'agent image (T-04, YOLO VehiDE et CLIP) est branché : les 4 cas restent conformes. Il produit `ev-image-*` sur 001, 002 et 003 (aucun dommage détecté sur les dessins SVG) et `invalid_input` sur 004, qui n'a pas de photo. Le scoreur de fraude appris (T-07) n'est pas encore fusionné : le risque `high` de CLM-SYN-003 vient de la règle de cohérence R4.
 
 Latence sur CPU, mode déterministe : environ 1 à 7 ms par dossier hors chargement des modèles. Coût LLM : 0, aucun appel en mode déterministe.
 

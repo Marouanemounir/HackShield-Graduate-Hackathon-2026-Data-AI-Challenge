@@ -9,7 +9,7 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 | T-01 | SPEC-01 | Ingestion : validation du dossier, pièces manquantes, types non supportés | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-02 | SPEC-02 | Agent formulaire + police (dates, couverture, franchise) | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-03 | SPEC-03 | Agent document : extraction devis (montant, date, zone, référence) + défense injection | Codex | Claude | DONE | codex/T-03-document | J1 |
-| T-04 | SPEC-04 | Agent image : qualité, SVG→raster, YOLO VehiDE, CLIP zero-shot, gravité | Hiba (Claude) | Codex | G2 (REQUEST_CHANGES, clôture humaine ADR-014) | hiba/T-04-image | J2 |
+| T-04 | SPEC-04 | Agent image : qualité, SVG→raster, YOLO VehiDE, CLIP zero-shot, gravité | Hiba (Claude) | Codex | DONE (G2 close par Marouane, ADR-014) | hiba/T-04-image | J2 |
 | T-05 | SPEC-05 | RAG contrat : découpage par clause, BM25 + dense + reranker, citations | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-06 | SPEC-06 | Auditeur de cohérence intermodale (dates, montants, zones, type) | Claude | Codex | DONE | claude/J1-core-b | J1 |
 | T-07 | SPEC-07 | Fraude : signaux explicables + LightGBM (Kaggle CC0) + SHAP + calibration | Hiba (Claude) | Codex | TODO | hiba/T-07-fraud | J2 |
@@ -35,6 +35,7 @@ T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → *
 
 ## Suivis de revue
 
+- **T-04 · vision sur le kit** — Sur les dessins SVG du kit, YOLO (entraîné sur photos) ne détecte aucun dommage (`severity = none`) et la zone CLIP est approximative. La cohérence ignore la zone quand la gravité vaut `none`, et les décisions ne changent pas. À mesurer sur de vraies photos.
 - **T-04, suivi G2** — Aligner le rapport sur le chargement à froid réel et traiter le préchargement dans l’intégration du spécialiste image.
 - **T-09 · préparation de l'intégration (ADR-014)** — Délais par agent et `Pipeline.warmup()` fusionnés par Marouane sans revue Codex, pour gagner du temps. Une relecture est à faire si le temps le permet.
 - **T-08 → explicateur LLM** — Le point d'extension `Explainer` n'accepte du texte libre que sans aucun signal de fraude, avec une garde lexicale. Le ticket de l'explicateur LLM devra le restreindre à un rendu structuré validé et mesurer les faux négatifs de la garde en T-10 (G2 tour 2, Codex).

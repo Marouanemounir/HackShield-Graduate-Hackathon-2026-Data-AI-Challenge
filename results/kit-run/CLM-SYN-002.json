@@ -184,6 +184,28 @@
           ],
           "retrieval_mode": "bm25"
         }
+      },
+      {
+        "evidence_id": "ev-image-damage-front-bumper",
+        "source_type": "image",
+        "source_ref": "../sample-claim/damage-front-bumper.svg",
+        "claim": "L'image ne montre aucun dommage visible sur la zone capot.",
+        "confidence": 0.5137,
+        "attributes": {
+          "zone": "capot",
+          "severity": "none",
+          "damage_type": "none",
+          "damage_confidence": 1.0,
+          "zone_confidence": 0.5137,
+          "model": "yolo",
+          "model_version": "sha256:01a17d1b1670",
+          "zone_model_version": "ViT-B-32/laion2b_s34b_b79k",
+          "boxes": [],
+          "width": 1200,
+          "height": 700,
+          "sharpness": 290.7387,
+          "rasterized_from_svg": true
+        }
       }
     ],
     "fraud": {
@@ -201,56 +223,63 @@
     {
       "step": "ingest",
       "status": "ok",
-      "duration_ms": 0.308,
+      "duration_ms": 0.376,
       "attempts": 1,
       "detail": "needs_human_review"
     },
     {
       "step": "specialist:form",
       "status": "ok",
-      "duration_ms": 0.244,
+      "duration_ms": 0.17,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:contract",
       "status": "ok",
-      "duration_ms": 0.444,
+      "duration_ms": 0.646,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:document",
       "status": "invalid_input",
-      "duration_ms": 0.046,
+      "duration_ms": 0.043,
+      "attempts": 1,
+      "detail": ""
+    },
+    {
+      "step": "specialist:image",
+      "status": "ok",
+      "duration_ms": 451.976,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "consistency",
       "status": "ok",
-      "duration_ms": 0.021,
+      "duration_ms": 0.044,
       "attempts": 1,
       "detail": "consistent"
     },
     {
       "step": "fraud",
       "status": "ok",
-      "duration_ms": 0.01,
+      "duration_ms": 0.02,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "arbiter",
       "status": "ok",
-      "duration_ms": 0.077,
+      "duration_ms": 0.147,
       "attempts": 1,
       "detail": "R3 human_review"
     },
     {
       "step": "letter",
       "status": "ok",
-      "duration_ms": 0.015,
+      "duration_ms": 0.048,
       "attempts": 1,
       "detail": ""
     }
