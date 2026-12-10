@@ -18,7 +18,7 @@ from typing import Any, Protocol
 from vericlaim.agents.contract_rag import ContractIndex, ContractSpecialist
 from vericlaim.agents.form import FormSpecialist
 from vericlaim.arbiter import Explainer, FraudRisk, decide
-from vericlaim.config import SPECIALIST_RETRIES, SPECIALIST_TIMEOUT_S
+from vericlaim.config import SPECIALIST_RETRIES, SPECIALIST_TIMEOUT_S, SPECIALIST_TIMEOUTS_S
 from vericlaim.consistency import audit
 from vericlaim.contracts import (
     ClaimContext,
@@ -143,6 +143,7 @@ class Pipeline:
         explainer: Explainer | None = None,
         timeout_s: float = SPECIALIST_TIMEOUT_S,
         retries: int = SPECIALIST_RETRIES,
+        timeouts_s: Mapping[str, float] | None = None,
     ) -> None:
         self.contract_index = contract_index
         if specialists is None:
@@ -155,6 +156,42 @@ class Pipeline:
         self.explainer = explainer
         self.timeout_s = timeout_s
         self.retries = retries
+        self.timeouts_s = dict(SPECIALIST_TIMEOUTS_S if timeouts_s is None else timeouts_s)
+
+    def timeout_for(self, specialist: Specialist) -> float:
+        """Per-agent override (e.g. the image agent loading CLIP on CPU), else the default."""
+        return self.timeouts_s.get(specialist.name, self.timeout_s)
+
+    def warmup(self) -> list[str]:
+        """Preload heavy models outside the timed path (CLI, API start-up).
+
+        Calls ``warmup()`` on each specialist and on the fraud scorer when they define one;
+        a failing warm-up is logged and ignored, since each agent keeps its own fallback.
+        Returns the names of the components that were warmed up.
+        """
+        warmed: list[str] = []
+        components: list[tuple[str, object]] = [(s.name, s) for s in self.specialists]
+        components.append(("fraud", self.fraud_scorer))
+        for name, component in components:
+            hook = getattr(component, "warmup", None)
+            if not callable(hook):
+                continue
+            try:
+                hook()
+            except Exception as exc:  # an agent without its model still has a fallback
+                logger.warning(
+                    json.dumps(
+                        {
+                            "step": "warmup",
+                            "agent": name,
+                            "status": "error",
+                            "detail": type(exc).__name__,
+                        }
+                    )
+                )
+                continue
+            warmed.append(name)
+        return warmed
 
     # --- specialists -------------------------------------------------------------------
 
@@ -163,11 +200,12 @@ class Pipeline:
     ) -> SpecialistResult:
         started = time.perf_counter()
         failure = ""
+        timeout = self.timeout_for(specialist)
         for attempt in range(1, self.retries + 2):
             try:
-                result = await asyncio.wait_for(specialist.run(ctx), timeout=self.timeout_s)
+                result = await asyncio.wait_for(specialist.run(ctx), timeout=timeout)
             except TimeoutError:
-                failure = f"délai dépassé ({self.timeout_s} s)"
+                failure = f"délai dépassé ({timeout} s)"
                 continue
             except Exception as exc:  # a crashing specialist must not stop the claim
                 failure = f"exception {type(exc).__name__}"
