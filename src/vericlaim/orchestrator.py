@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import importlib.util
 import json
 import logging
 import time
@@ -51,6 +52,28 @@ def _document_specialist_class() -> Any:
 
 
 DocumentSpecialist: Any = _document_specialist_class()
+
+
+def vision_available() -> bool:
+    """True when the optional vision stack is installed (`uv sync --extra vision`)."""
+    return any(importlib.util.find_spec(name) is not None for name in ("ultralytics", "open_clip"))
+
+
+def _image_specialist() -> Specialist | None:
+    """T-04 image agent, only when a model can actually run.
+
+    Without the vision extra the agent would answer model_unavailable on every photo and
+    send every claim to human review; the claim is then decided on the other modalities.
+    """
+    if not vision_available():
+        return None
+    try:
+        module = importlib.import_module("vericlaim.agents.image")
+    except ImportError:
+        return None
+    specialist_class = getattr(module, "ImageSpecialist", None)
+    return None if specialist_class is None else specialist_class()
+
 
 logger = logging.getLogger("vericlaim")
 
@@ -150,6 +173,9 @@ class Pipeline:
             defaults: list[Specialist] = [FormSpecialist(), ContractSpecialist(contract_index)]
             if DocumentSpecialist is not None:
                 defaults.append(DocumentSpecialist())
+            image = _image_specialist()
+            if image is not None:
+                defaults.append(image)
             specialists = defaults
         self.specialists = list(specialists)
         self.fraud_scorer: FraudScorer = fraud_scorer or NoFraudModel()

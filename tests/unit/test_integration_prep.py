@@ -80,3 +80,15 @@ def test_warmup_calls_hooks_once_and_ignores_failures() -> None:
 
 def test_warmup_without_hooks_is_a_no_op() -> None:
     assert _pipeline().warmup() == []
+
+
+def test_image_agent_is_wired_only_when_vision_is_installed(
+    monkeypatch: Any,
+) -> None:
+    index = orchestrator.contract_index_for(DATASET)
+    monkeypatch.setattr(orchestrator, "vision_available", lambda: False)
+    names = [s.name for s in orchestrator.Pipeline(index).specialists]
+    assert "image" not in names
+    monkeypatch.setattr(orchestrator, "vision_available", lambda: True)
+    names = [s.name for s in orchestrator.Pipeline(index).specialists]
+    assert names[-1] == "image"
