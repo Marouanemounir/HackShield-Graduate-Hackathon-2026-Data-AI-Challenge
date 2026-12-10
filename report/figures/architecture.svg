@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="IBM Plex Sans, DejaVu Sans, sans-serif" font-size="13" fill="#171717">
+  <defs>
+    <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6b6b70"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#d4d4d8;stroke-width:1}
+      .key{fill:#eef3f8;stroke:#1f4e79;stroke-width:1.2}
+      .t{font-weight:600}
+      .s{fill:#525252;font-size:11.5px}
+      .m{font-family:IBM Plex Mono, DejaVu Sans Mono, monospace;font-size:11px;fill:#1f4e79}
+      .ln{stroke:#6b6b70;stroke-width:1.2;fill:none;marker-end:url(#a)}
+      .zone{fill:#fafafa;stroke:#e4e4e7;stroke-dasharray:4 4}
+      .zl{fill:#6b6b70;font-size:11px;letter-spacing:.02em}
+    </style>
+  </defs>
+  <!-- input -->
+  <rect class="box" x="16" y="232" width="128" height="76" rx="8"/>
+  <text class="t" x="80" y="260" text-anchor="middle">Dossier</text>
+  <text class="s" x="80" y="278" text-anchor="middle">formulaire, photos,</text>
+  <text class="s" x="80" y="294" text-anchor="middle">devis, police</text>
+  <!-- ingest -->
+  <rect class="box" x="176" y="232" width="128" height="76" rx="8"/>
+  <text class="t" x="240" y="260" text-anchor="middle">Ingestion</text>
+  <text class="s" x="240" y="278" text-anchor="middle">schéma, pièces,</text>
+  <text class="s" x="240" y="294" text-anchor="middle">types refusés</text>
+  <path class="ln" d="M144 270 H172"/>
+  <!-- specialists zone -->
+  <rect class="zone" x="336" y="24" width="232" height="492" rx="12"/>
+  <text class="zl" x="352" y="46">Spécialistes en parallèle</text>
+  <g>
+    <rect class="box" x="352" y="60" width="200" height="96" rx="8"/>
+    <text class="t" x="368" y="84">Formulaire et police</text>
+    <text class="s" x="368" y="102">dates, garanties, franchise</text>
+    <text class="m" x="368" y="140">ev-form-*  ev-policy-*</text>
+    <rect class="box" x="352" y="168" width="200" height="96" rx="8"/>
+    <text class="t" x="368" y="192">Document (devis)</text>
+    <text class="s" x="368" y="210">montant, date, zone,</text>
+    <text class="s" x="368" y="226">détection d'injection</text>
+    <text class="m" x="368" y="248">ev-pdf-*</text>
+    <rect class="box" x="352" y="276" width="200" height="96" rx="8"/>
+    <text class="t" x="368" y="300">Image</text>
+    <text class="s" x="368" y="318">qualité, YOLO VehiDE,</text>
+    <text class="s" x="368" y="334">zone CLIP, gravité</text>
+    <text class="m" x="368" y="356">ev-image-*</text>
+    <rect class="box" x="352" y="384" width="200" height="116" rx="8"/>
+    <text class="t" x="368" y="408">RAG contrat</text>
+    <text class="s" x="368" y="426">clauses, BM25 + dense,</text>
+    <text class="s" x="368" y="442">fusion RRF</text>
+    <text class="m" x="368" y="484">ev-contract-*  C-xx</text>
+  </g>
+  <path class="ln" d="M304 270 C320 270 320 108 348 108"/>
+  <path class="ln" d="M304 270 C324 270 324 216 348 216"/>
+  <path class="ln" d="M304 270 C324 270 324 324 348 324"/>
+  <path class="ln" d="M304 270 C320 270 320 442 348 442"/>
+  <!-- evidence store -->
+  <rect class="key" x="600" y="212" width="148" height="116" rx="8"/>
+  <text class="t" x="674" y="244" text-anchor="middle">EvidenceStore</text>
+  <text class="s" x="674" y="264" text-anchor="middle">validé (Pydantic),</text>
+  <text class="s" x="674" y="280" text-anchor="middle">identifiants uniques,</text>
+  <text class="s" x="674" y="296" text-anchor="middle">confiance par preuve</text>
+  <path class="ln" d="M552 108 C580 108 580 240 596 240"/>
+  <path class="ln" d="M552 216 C576 216 576 256 596 256"/>
+  <path class="ln" d="M552 324 C576 324 576 284 596 284"/>
+  <path class="ln" d="M552 442 C580 442 580 300 596 300"/>
+  <!-- consistency + fraud -->
+  <rect class="box" x="600" y="60" width="148" height="72" rx="8"/>
+  <text class="t" x="674" y="88" text-anchor="middle">Cohérence</text>
+  <text class="s" x="674" y="106" text-anchor="middle">dates, montants, zones</text>
+  <rect class="box" x="600" y="408" width="148" height="92" rx="8"/>
+  <text class="t" x="674" y="436" text-anchor="middle">Signaux de fraude</text>
+  <text class="s" x="674" y="454" text-anchor="middle">règles + a priori</text>
+  <text class="s" x="674" y="470" text-anchor="middle">LightGBM, SHAP</text>
+  <text class="s" x="674" y="486" text-anchor="middle">jamais une preuve</text>
+  <path class="ln" d="M674 212 V136"/>
+  <path class="ln" d="M674 328 V404"/>
+  <!-- arbiter -->
+  <rect class="key" x="780" y="188" width="164" height="164" rx="8"/>
+  <text class="t" x="862" y="216" text-anchor="middle">Arbitre aveugle</text>
+  <text class="s" x="862" y="236" text-anchor="middle">lit l'instantané JSON,</text>
+  <text class="s" x="862" y="252" text-anchor="middle">jamais un fichier</text>
+  <text class="m" x="862" y="276" text-anchor="middle">règles R0 → R6</text>
+  <text class="s" x="862" y="300" text-anchor="middle">validateur de citations</text>
+  <text class="s" x="862" y="316" text-anchor="middle">(format, preuve, clause)</text>
+  <text class="s" x="862" y="336" text-anchor="middle">sinon citation_invalid</text>
+  <path class="ln" d="M748 270 H776"/>
+  <path class="ln" d="M748 96 C770 96 770 220 776 220"/>
+  <path class="ln" d="M748 454 C770 454 770 320 776 320"/>
+  <!-- outputs -->
+  <rect class="box" x="780" y="24" width="164" height="128" rx="8"/>
+  <text class="t" x="796" y="50">Sorties</text>
+  <text class="s" x="796" y="72">décision et route</text>
+  <text class="s" x="796" y="90">montant éligible</text>
+  <text class="s" x="796" y="108">citations vérifiées</text>
+  <text class="s" x="796" y="126">lettre, trace JSON</text>
+  <path class="ln" d="M862 188 V156"/>
+  <rect class="box" x="780" y="388" width="164" height="128" rx="8"/>
+  <text class="t" x="796" y="414">API et interface</text>
+  <text class="s" x="796" y="436">FastAPI, Streamlit</text>
+  <text class="s" x="796" y="454">file de revue humaine</text>
+  <text class="s" x="796" y="472">revues ajoutées à part,</text>
+  <text class="s" x="796" y="490">jamais réécrites</text>
+  <!-- legend -->
+  <text class="zl" x="16" y="540">Coordinateur déterministe : aucune étape choisie par un LLM. Encadrés bleus : les deux garanties de traçabilité.</text>
+</svg>

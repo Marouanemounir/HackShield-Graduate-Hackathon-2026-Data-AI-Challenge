@@ -21,31 +21,19 @@ VeriClaim reçoit un dossier de sinistre automobile : un formulaire déclaratif,
 - des **citations vérifiables**, c'est-à-dire des identifiants de preuves et de clauses qui existent dans l'EvidenceStore ;
 - un **projet de lettre** au client.
 
+<div class="keys" markdown="0">
+<div><b>100/100</b>décisions et routes correctes, split de test caché</div>
+<div><b>0/100</b>décision avec une citation invalide</div>
+<div><b>28/28</b>dossiers de fraude orientés en revue, 0 faux positif</div>
+<div><b>0 €</b>par dossier, sans GPU ni clé d'API</div>
+</div>
+
 Nous visons le niveau *Avancé* du sujet. Notre parti pris est le suivant : **la décision est déterministe, auditable et testée**. Les modèles probabilistes (vision, recherche de clauses, a priori de fraude) produisent des preuves accompagnées d'une confiance, mais ne décident jamais. Un LLM n'est jamais nécessaire : le système complet tourne sur CPU, sans clé d'API, pour un coût nul.
 
 ## 3. Architecture et flux
 
-```text
-dossier ──► ingestion : validation du schéma, pièces manquantes, types refusés
-              │
-              ▼
-        spécialistes en parallèle (délai + 1 nouvelle tentative par agent)
-        ├─ formulaire + police  → ev-form-*, ev-policy-*   (dates, couverture, franchise)
-        ├─ document (devis)     → ev-pdf-*                 (montant, date, zone, anti-injection)
-        ├─ image (YOLO / CLIP)  → ev-image-*               (qualité, zone, type, gravité)
-        └─ RAG contrat hybride  → ev-contract-*            (BM25 + dense optionnel, fusion RRF)
-              │
-              ▼
-        EvidenceStore validé (Pydantic v2, identifiants uniques)
-              │
-              ├─► cohérence intermodale : dates, montants exacts, zones, type
-              ├─► scoreur de fraude : signaux à règles + a priori LightGBM calibré + SHAP
-              ▼
-        instantané JSON re-validé ──► ARBITRE AVEUGLE (règles R0 à R6)
-                                        │  validateur de citations à 3 niveaux
-                                        ▼
-                                décision + citations ──► lettre
-```
+<figure class="bare" markdown="0"><img src="figures/architecture.svg" alt="Architecture de VeriClaim">
+<figcaption>Architecture. Le coordinateur enchaîne des étapes fixes ; les spécialistes écrivent des preuves typées dans l'EvidenceStore ; l'arbitre ne lit que cet instantané validé et chaque citation est vérifiée avant publication.</figcaption></figure>
 
 **Coordinateur déterministe.** `src/vericlaim/orchestrator.py` enchaîne des étapes fixes. Aucun LLM ne choisit le parcours. Chaque étape écrit une trace JSON structurée (`claim_id`, `step`, `duration_ms`, `status`). Une exception, à n'importe quelle étape, produit quand même une issue de repli :
 - **R0** pour un dossier inutilisable ;
@@ -79,6 +67,29 @@ Une explication dont une citation est invalide est rejetée (`citation_invalid`)
 **États d'erreur explicites** : `invalid_input`, `low_quality`, `extraction_failed`, `citation_invalid`, `needs_human_review`. Le contrat `Decision` impose que `needs_human_review` soit vrai **si et seulement si** la route n'est pas automatique.
 
 **API et interface (T-11).** Une API FastAPI expose le pipeline : dépôt multipart d'un dossier et de ses pièces, lecture de la décision, des preuves, de la trace et de la lettre, file de revue humaine et enregistrement d'une revue. L'API ne décide rien : elle contrôle l'enveloppe HTTP (taille, signature réelle des fichiers, noms assainis, confinement dans `.runs/`, refus des liens symboliques), lance le pipeline et sert son issue telle quelle. Une revue humaine doit citer des preuves du dossier ou des clauses du contrat qui existent ; elle est ajoutée à part, sans jamais réécrire la décision automatique. Une interface Streamlit, cliente de l'API, permet le dépôt, la consultation, la revue humaine et un tableau de bord. 46 tests d'acceptation et de régression couvrent l'API, et 12 tests l'interface.
+
+### Interface de revue
+
+L'interface est pensée pour un gestionnaire de sinistres : chaque dossier se lit comme une fiche, avec son numéro, un tampon de traitement, le résultat et les preuves sur lesquelles il repose. Les identifiants de preuves et de clauses cités apparaissent en étiquettes à chasse fixe et renvoient aux lignes du tableau des preuves, marquées d'un trait.
+
+<figure markdown="0"><img src="figures/ui-case.png" alt="">
+<figcaption>Fiche du dossier CLM-SYN-001 : couvert, 1 550 EUR après franchise, règle R6. La décision cite cinq preuves de l'EvidenceStore et deux clauses du contrat ; le risque de fraude, faible, est affiché comme un signal.</figcaption></figure>
+
+<figure markdown="0"><img src="figures/ui-evidence.png" alt="">
+<figcaption>Preuves du même dossier : source, constat, confiance et pièce d'origine. Les preuves citées par la décision portent un trait bleu à gauche.</figcaption></figure>
+
+<div class="pair" markdown="0">
+<figure><img src="figures/ui-trace.png" alt="">
+<figcaption>Trace du pipeline : chaque étape, son statut et sa durée. Le premier dossier inclut le chargement des modèles de vision.</figcaption></figure>
+<figure><img src="figures/ui-letter.png" alt="">
+<figcaption>Projet de lettre au client, généré à partir de la décision et de ses citations vérifiées.</figcaption></figure>
+</div>
+
+<figure markdown="0"><img src="figures/ui-queue.png" alt="">
+<figcaption>File de revue : les dossiers orientés en revue humaine (R3, pièce manquante) ou en revue fraude (R4, contradiction) avec leurs signaux et leurs états d'erreur. Le gestionnaire enregistre sa revue en citant des preuves et des clauses qui existent.</figcaption></figure>
+
+<figure markdown="0"><img src="figures/ui-dashboard.png" alt="">
+<figcaption>Pilotage : activité de l'instance de l'API (règles appliquées par traitement, répartition du risque de fraude) puis les mesures du split de test caché.</figcaption></figure>
 
 ## 4. Jeux de données et sources
 
@@ -167,7 +178,14 @@ Le split test n'a servi à régler aucun seuil. Commandes : `uv run --extra visi
 | Injections approuvées | **0/15** |
 | Matrice des routes (attendu × obtenu) | automatic 43, human_review 29, fraud_review 28, aucune erreur hors diagonale |
 
-**Lecture honnête de ces 100 %.** Ils mesurent la **conformité de l'implémentation aux règles** sur des scénarios synthétiques *dans la distribution* du système : un seul gabarit de devis, les dessins SVG du kit réutilisés, un scénario par règle. Ils ne mesurent **pas** la généralisation à de vrais dossiers. L'intervalle bootstrap vaut [1,0 ; 1,0] et ne dit rien : avec 0 erreur sur 100, la seule borne défendable est d'environ 97 %. Le banc n'exerce pas encore les perturbations (image floue, PDF corrompu) ni la règle R5 (écart de 5 à 20 %). Figures : `results/confusion_routes.png` et `results/accuracy_by_scenario.png`.
+**Lecture honnête de ces 100 %.** Ils mesurent la **conformité de l'implémentation aux règles** sur des scénarios synthétiques *dans la distribution* du système : un seul gabarit de devis, les dessins SVG du kit réutilisés, un scénario par règle. Ils ne mesurent **pas** la généralisation à de vrais dossiers. L'intervalle bootstrap vaut [1,0 ; 1,0] et ne dit rien : avec 0 erreur sur 100, la seule borne défendable est d'environ 97 %. Le banc n'exerce pas encore les perturbations (image floue, PDF corrompu) ni la règle R5 (écart de 5 à 20 %).
+
+<div class="pair" markdown="0">
+<figure><img src="../results/confusion_routes.png" alt="">
+<figcaption>Matrice de confusion des routes sur le split de test caché (n = 100) : aucune erreur hors diagonale.</figcaption></figure>
+<figure><img src="../results/accuracy_by_scenario.png" alt="">
+<figcaption>Exactitude par scénario : décision, route et couple, 14 ou 15 dossiers par scénario.</figcaption></figure>
+</div>
 
 **Détecteur de dommages** (`results/T-04-yolo.md`) : mAP50 global de **0,482** sur la validation VehiDE (mAP50-95 0,308, précision 0,588, rappel 0,466). Le mAP50 va de 0,793 (vitre brisée) à 0,289 (bosse).
 
