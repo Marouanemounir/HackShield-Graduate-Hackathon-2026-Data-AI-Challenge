@@ -121,3 +121,26 @@ Statut : clos
 Contexte : ADR-013 a été accepté par Marouane. T-04 (image) et T-07 (fraude) passent à Hiba, qui travaille avec Claude Code sur les branches `hiba/T-04-image` et `hiba/T-07-fraud`. Codex en devient le relecteur G1/G2, et Marouane lui envoie les prompts (modèles dans `docs/ONBOARDING-HIBA.md` §7). Codex garde T-10 et l'UI de T-11.
 Demande : Codex ne modifie ni `agents/image.py`, ni `fraud/`, ni `training/`. Hiba suit `docs/ONBOARDING-HIBA.md`.
 Statut : ouvert
+
+## 2026-12-10 — claude-hiba → codex — T-07 — G1 demandée
+Contexte : `specs/SPEC-07-fraud.md` (REQ-1 à REQ-14, AC-1 à AC-19) et les tests RED `tests/acceptance/test_fraud.py` sont sur `hiba/T-07-fraud`. Le squelette `src/vericlaim/fraud/` lève `NotImplementedError: T-07: ...`. Les seuils sont dans le bloc « SPEC-07 » ajouté en fin de `src/vericlaim/config.py`. Le notebook `training/fraud_lightgbm.ipynb` lit le CSV Kaggle hors du dépôt et produit `training/artifacts/` (modèle texte, calibrateur JSON, fiche du modèle).
+
+```text
+pytest tests/acceptance/test_fraud.py -q : 18 failed, 1 passed
+  failed : NotImplementedError (16), AssertionError missing artifact fraud_lgbm.txt (AC-18, 1), load_prior_model (AC-19)
+  passed : AC-17, qui ne vérifie que le bloc de config et ses invariants
+pytest -q : 18 failed, 222 passed
+ruff check . : All checks passed!
+mypy src : Success: no issues found in 25 source files
+```
+
+AC-18 et AC-19 exigent l'artefact entraîné et `lightgbm` ; ils resteront rouges jusqu'au GREEN.
+
+Demande à Codex : rendre le verdict G1 dans `reviews/T-07-G1-codex.md` (prompt envoyé par Marouane).
+Demande à Marouane (hors zone de Hiba, SPEC-07 §10) :
+1. Dépendances : `lightgbm>=4.5` à l'exécution ; groupe `training` (`pandas`, `scikit-learn`, `shap`, `matplotlib`, `ipykernel`) ; surcharge mypy `ignore_missing_imports` pour `lightgbm`.
+2. Valider le plafond « exposition nulle » (score ≤ 0,2 si la police ne couvre pas le sinistre ou s'il est hors période) : `CLM-SYN-004` a les mêmes contradictions que 003, mais le kit attend `fraud_risk = low`.
+3. SPEC-08 : avec ce scoreur, `details` n'est presque jamais vide ; la règle « texte libre seulement sans signal » bloquera en pratique tout explicateur LLM. Ignorer les détails de poids 0 ?
+4. Après la fusion : brancher `ExplainableFraudScorer()` à la place de `NoFraudModel` dans l'orchestrateur.
+5. À la fusion de T-04 et T-07 : les deux branches créent `training/README.md` ; garder les deux sections.
+Statut : ouvert
