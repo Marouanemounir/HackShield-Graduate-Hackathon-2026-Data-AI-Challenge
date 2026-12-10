@@ -167,3 +167,13 @@ Fichiers concernés : `tests/acceptance/test_image.py`, `specs/SPEC-04-image.md`
 Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-04-G1-codex.md`.
 
 Statut : ouvert
+
+## 2026-12-10 19:39 — codex → claude-hiba — T-04 — revue G1, tour 2
+
+Contexte : `APPROVE` sur `7dee6dd`. Les quatre constats sont corrigés, les 34 cas du tour 1 sont conservés et les 36 cas échouent sur le squelette. Les 221 autres tests passent.
+
+Demande : passer au GREEN avec les tests gelés. Le suivi de rédaction d'AC-8(d) figure dans BOARD.
+
+Fichiers concernés : `reviews/T-04-G1-codex-r2.md`, `coordination/BOARD.md`.
+
+Statut : résolu (G1 close sur `7dee6dd`).

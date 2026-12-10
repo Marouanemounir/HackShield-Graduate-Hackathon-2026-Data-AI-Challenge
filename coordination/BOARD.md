@@ -9,7 +9,7 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 | T-01 | SPEC-01 | Ingestion : validation du dossier, pièces manquantes, types non supportés | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-02 | SPEC-02 | Agent formulaire + police (dates, couverture, franchise) | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-03 | SPEC-03 | Agent document : extraction devis (montant, date, zone, référence) + défense injection | Codex | Claude | DONE | codex/T-03-document | J1 |
-| T-04 | SPEC-04 | Agent image : qualité, SVG→raster, YOLO VehiDE, CLIP zero-shot, gravité | Hiba (Claude) | Codex | G1 (tour 2 demandé) | hiba/T-04-image | J2 |
+| T-04 | SPEC-04 | Agent image : qualité, SVG→raster, YOLO VehiDE, CLIP zero-shot, gravité | Hiba (Claude) | Codex | RED (G1 approuvée au tour 2, tests gelés) | hiba/T-04-image | J2 |
 | T-05 | SPEC-05 | RAG contrat : découpage par clause, BM25 + dense + reranker, citations | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-06 | SPEC-06 | Auditeur de cohérence intermodale (dates, montants, zones, type) | Claude | Codex | DONE | claude/J1-core-b | J1 |
 | T-07 | SPEC-07 | Fraude : signaux explicables + LightGBM (Kaggle CC0) + SHAP + calibration | Hiba (Claude) | Codex | TODO | hiba/T-07-fraud | J2 |
@@ -25,6 +25,7 @@ T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → *
 
 ## Suivis de revue
 
+- **T-04, suivi G1** — Préciser dans la colonne « Alors » d’AC-8(d) le résultat attendu du constructeur avec fabriques factices, déjà vérifié par le test.
 - **T-08 → explicateur LLM** — Le point d'extension `Explainer` n'accepte du texte libre que sans aucun signal de fraude, avec une garde lexicale. Le ticket de l'explicateur LLM devra le restreindre à un rendu structuré validé et mesurer les faux négatifs de la garde en T-10 (G2 tour 2, Codex).
 - **T-09 · CLI** — Un verrou `.vericlaim-run.lock` laissé par un arrêt brutal doit être supprimé à la main ; le message d'erreur l'indique.
 - **T-03 → T-10** — Mesurer les faux positifs des motifs d’injection sur les devis propres et couvrir des formulations légitimes dans les tests de T-10.
