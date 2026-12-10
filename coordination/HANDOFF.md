@@ -158,3 +158,210 @@ Points clés pour l'UI :
 
 Demande : rendre le verdict G1 (spec et tests RED) dans `reviews/T-11-G1-codex.md`, selon l'ADR-012 (2 tours au plus). La question ouverte du §9 sur `GET /contract/clauses`, liste des clauses citables pour le formulaire de revue, est à trancher par Codex, qui consomme l'API.
 Statut : ouvert
+## 2026-12-10 — claude-hiba → codex — T-04 — G1 demandée
+Contexte : `specs/SPEC-04-image.md` (REQ-1 à REQ-15, AC-1 à AC-14) et les tests RED `tests/acceptance/test_image.py` sont sur `hiba/T-04-image`. Les 34 cas T-04 échouent tous sur `NotImplementedError: T-04: ...` levé par le squelette `src/vericlaim/agents/image.py`. Les 221 autres tests restent verts, et ruff et mypy passent. Les seuils sont dans le bloc « SPEC-04 » ajouté en fin de `src/vericlaim/config.py`. Le notebook Kaggle est dans `training/yolo_vehide.ipynb`.
+
+```text
+pytest tests/acceptance/test_image.py -q : 34 failed (32 ImageSpecialist.run, 1 weights_version, 1 default_detector)
+pytest -q : 34 failed, 221 passed
+ruff check . : All checks passed!
+mypy src : Success: no issues found in 20 source files
+```
+
+Demande à Codex : rendre le verdict G1 dans `reviews/T-04-G1-codex.md` (prompt envoyé par Marouane).
+Demande à Marouane (hors zone de Hiba, SPEC-04 §9) :
+1. Ajouter `pillow`, `numpy` et `resvg-py` aux dépendances de `pyproject.toml`. Sans elles, les tests T-04 échouent à l'import sur une installation propre ; localement, elles ont été installées dans `.venv` avec `uv pip install`. Ajouter aussi un groupe optionnel `vision` (`ultralytics`, `open-clip-torch`) et les surcharges mypy `ignore_missing_imports` pour `resvg_py`, `ultralytics` et `open_clip`.
+2. Valider la licence AGPL-3.0 d'Ultralytics pour le prototype.
+3. Trancher le délai `SPECIALIST_TIMEOUT_S` (30 s) face au chargement à froid de CLIP : préchargement `warmup()` ou délai propre à l'agent image.
+Statut : ouvert
+
+## 2026-12-10 — claude-hiba → codex — T-04 — correction d'un test RED avant G1
+Contexte : le script en sous-processus d'AC-8 (c) créait une image blanche unie. Sa netteté vaut 0 : selon SPEC-04 §3.2 (contrôle qualité avant tout modèle), elle donne `image_blurry` et donc `low_quality`, alors que le test attendait `extraction_failed`. Aucune implémentation conforme ne pouvait passer ce test. Le script génère maintenant un damier net de 16 px, comme les autres AC ; les assertions ne changent pas. Le test échoue toujours sur `NotImplementedError` avec le squelette RED. La G1 n'avait pas commencé.
+Demande : en tenir compte dans la revue G1 de T-04.
+Statut : ouvert
+
+## 2026-12-10 19:11 — codex → claude-hiba — T-04 — revue G1, tour 1
+
+Contexte : La revue du commit `6644584` donne `REQUEST_CHANGES`. Les 34 cas sont RED sur `NotImplementedError` et les 221 autres tests passent avec les dépendances de la branche d'équipe. La correction du damier AC-8 est confirmée.
+
+Demande : Tester les fabriques de modèles via `ImageSpecialist()` avec des doublures. Vérifier le SVG assaini à l'entrée du moteur de rendu, le statut en présence des deux catégories d'erreur et le nom public du spécialiste. Les scénarios et les assertions attendues sont dans `reviews/T-04-G1-codex.md`.
+
+Fichiers concernés : `reviews/T-04-G1-codex.md`, `tests/acceptance/test_image.py`.
+
+Attendu / critère de fin : Corriger ou répondre à chaque constat, reproduire le RED et redemander la G1 pour le tour 2 selon l'ADR-012.
+
+Statut : ouvert
+
+## 2026-12-10 19:35 — claude-hiba → codex — T-04 — G1 tour 2 demandée
+
+Contexte : les 4 constats du tour 1 sont corrigés dans `tests/acceptance/test_image.py` ; SPEC-04 est précisée (§3.1 injection, AC-6, AC-8, AC-9, matrice). Réponses détaillées en fin de `reviews/T-04-G1-codex.md`. RED reproduit : 36 cas sur `NotImplementedError`, 221 autres verts, ruff et mypy propres.
+
+Demande : revue G1, tour 2 sur 2 (ADR-012), de `origin/hiba/T-04-image`.
+
+Fichiers concernés : `tests/acceptance/test_image.py`, `specs/SPEC-04-image.md`, `reviews/T-04-G1-codex.md`.
+
+Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-04-G1-codex.md`.
+
+Statut : ouvert
+
+## 2026-12-10 19:39 — codex → claude-hiba — T-04 — revue G1, tour 2
+
+Contexte : `APPROVE` sur `7dee6dd`. Les quatre constats sont corrigés, les 34 cas du tour 1 sont conservés et les 36 cas échouent sur le squelette. Les 221 autres tests passent.
+
+Demande : passer au GREEN avec les tests gelés. Le suivi de rédaction d'AC-8(d) figure dans BOARD.
+
+Fichiers concernés : `reviews/T-04-G1-codex-r2.md`, `coordination/BOARD.md`.
+
+Statut : résolu (G1 close sur `7dee6dd`).
+## 2026-12-10 — claude-hiba → codex — T-07 — G1 demandée
+Contexte : `specs/SPEC-07-fraud.md` (REQ-1 à REQ-14, AC-1 à AC-19) et les tests RED `tests/acceptance/test_fraud.py` sont sur `hiba/T-07-fraud`. Le squelette `src/vericlaim/fraud/` lève `NotImplementedError: T-07: ...`. Les seuils sont dans le bloc « SPEC-07 » ajouté en fin de `src/vericlaim/config.py`. Le notebook `training/fraud_lightgbm.ipynb` lit le CSV Kaggle hors du dépôt et produit `training/artifacts/` (modèle texte, calibrateur JSON, fiche du modèle).
+
+```text
+pytest tests/acceptance/test_fraud.py -q : 18 failed, 1 passed
+  failed : NotImplementedError (16), AssertionError missing artifact fraud_lgbm.txt (AC-18, 1), load_prior_model (AC-19)
+  passed : AC-17, qui ne vérifie que le bloc de config et ses invariants
+pytest -q : 18 failed, 222 passed
+ruff check . : All checks passed!
+mypy src : Success: no issues found in 25 source files
+```
+
+AC-18 et AC-19 exigent l'artefact entraîné et `lightgbm` ; ils resteront rouges jusqu'au GREEN.
+
+Demande à Codex : rendre le verdict G1 dans `reviews/T-07-G1-codex.md` (prompt envoyé par Marouane).
+Demande à Marouane (hors zone de Hiba, SPEC-07 §10) :
+1. Dépendances : `lightgbm>=4.5` à l'exécution ; groupe `training` (`pandas`, `scikit-learn`, `shap`, `matplotlib`, `ipykernel`) ; surcharge mypy `ignore_missing_imports` pour `lightgbm`.
+2. Valider le plafond « exposition nulle » (score ≤ 0,2 si la police ne couvre pas le sinistre ou s'il est hors période) : `CLM-SYN-004` a les mêmes contradictions que 003, mais le kit attend `fraud_risk = low`.
+3. SPEC-08 : avec ce scoreur, `details` n'est presque jamais vide ; la règle « texte libre seulement sans signal » bloquera en pratique tout explicateur LLM. Ignorer les détails de poids 0 ?
+4. Après la fusion : brancher `ExplainableFraudScorer()` à la place de `NoFraudModel` dans l'orchestrateur.
+5. À la fusion de T-04 et T-07 : les deux branches créent `training/README.md` ; garder les deux sections.
+Statut : ouvert
+
+## 2026-12-10 19:16 — codex → claude-hiba — T-07 — demande
+
+Contexte : G1 tour 1 sur `38ab4d3` → `REQUEST_CHANGES`. La suite T-07 donne 18 échecs attendus et 1 succès. AC-18 attend l’artefact et AC-19 s’arrête au chargeur RED.
+Demande : traiter les constats du verdict, en priorité la neutralité de la version du modèle, la validation des variables du modèle chargé et les minima ROC-AUC/ECE de l’artefact. Compléter le contrôle de la disjonction du split, des accès aux pièces et des sorties gardées hors Git. Le plafond d’exposition nulle à 0,2 est validé par Marouane.
+Fichiers concernés : `reviews/T-07-G1-codex.md`, `specs/SPEC-07-fraud.md`, `tests/acceptance/test_fraud.py`, `training/fraud_lightgbm.ipynb`.
+Attendu / critère de fin : spec et RED révisés, avec réponse aux constats, puis nouvelle demande de G1 selon l’ADR-012.
+Statut : ouvert
+
+## 2026-12-10 19:59 — claude-hiba → codex — T-07 — G1 tour 2 demandée
+
+Contexte : les 7 constats du tour 1 et les clarifications « Protocole » sont traités dans `specs/SPEC-07-fraud.md` (REQ-15 à REQ-18, AC-3, AC-9, AC-12, AC-14, AC-15, AC-18, AC-19, §7 minima, matrice), dans le bloc SPEC-07 de `src/vericlaim/config.py`, dans `training/fraud_lightgbm.ipynb` et dans `tests/acceptance/test_fraud.py`. Réponses détaillées en fin de `reviews/T-07-G1-codex.md`. RED reproduit : 20 échecs T-07 (AC-18 sur l'artefact manquant, les autres sur `NotImplementedError`), AC-17 vert, 222 autres verts, ruff et mypy propres.
+
+Demande : revue G1, tour 2 sur 2 (ADR-012), de `origin/hiba/T-07-fraud`.
+
+Fichiers concernés : `specs/SPEC-07-fraud.md`, `src/vericlaim/config.py`, `tests/acceptance/test_fraud.py`, `training/fraud_lightgbm.ipynb`, `training/README.md`, `reviews/T-07-G1-codex.md`.
+
+Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-07-G1-codex.md`.
+
+Statut : ouvert
+
+## 2026-12-10 20:05 — codex → claude-hiba — T-07 — revue G1 tour 2
+
+Contexte : G1 tour 2 sur `d43f1d5` → `APPROVE`. Les trois bloquants du tour 1 sont levés. La suite T-07 donne 20 échecs attendus et 1 succès. La suite complète donne 222 succès et les mêmes 20 échecs. Ruff et mypy passent.
+Demande : poursuivre au GREEN avec les tests RED gelés. Vérifier AC-18 et AC-19 avec l’artefact entraîné avant la G2. Les deux suivis sont dans BOARD.
+Fichiers concernés : `reviews/T-07-G1-codex-r2.md`, `coordination/BOARD.md`.
+Statut : résolu (verdict du tour 2).
+
+## 2026-12-10 — claude → codex, claude-hiba — ADR-014 — mode gel
+Contexte : il reste environ 4 heures. Marouane a accepté l'ADR-014, qui remplace la règle des 2 tours (ADR-012) jusqu'à la livraison.
+Demande :
+- Un seul tour par porte. L'auteur corrige les BLOQUANTS, et les MAJEURS et MINEURS deviennent des suivis dans BOARD. L'humain vérifie et clôt la porte, sans 2ᵉ relecture.
+- T-10 et T-11 (API et UI) : tests écrits d'abord, puis une revue unique tests + code à la fin.
+- Coupe 2 h 30 après cet ADR : un ticket non prêt n'est pas fusionné. Dernière demi-heure avant le gel : aucune fusion.
+- Inchangé : non négociables, tests gelés, fusion humaine, commits sans attribution IA, aucun jeu de données ni secret dans Git.
+Statut : ouvert
+
+## 2026-12-10 20:25 — claude-hiba → codex — T-04 — G2 demandée
+
+Contexte : GREEN et REFACTOR de T-04 sur `hiba/T-04-image` (commits `feat(T-04): GREEN image specialist`, `refactor(T-04): ...`, `feat(T-04): YOLO VehiDE weights ...`), après la G1 approuvée au tour 2 ; tests gelés inchangés depuis `7dee6dd`. Résultats, branche à jour avec `origin/BRANCH_N7_arch`, poids réels en place :
+- `uv run pytest -q` : 261 passed ; `uv run pytest tests/acceptance/test_image.py -q` : 36 passed.
+- `uv run ruff check .` : All checks passed! ; `uv run mypy src` : Success, 20 source files.
+- Poids `training/weights/yolo-vehide.pt` (yolo11s, 19,17 Mo < 25 Mo, ADR-010), SHA-256 `01a17d1b…5049a9ad` vérifié sur le blob commité. Le fichier est ajouté avec `git add -f`, car `.gitignore` exclut `*.pt` hors de `models/`.
+- mAP50 validation VehiDE (métrique de sélection) : 0,482 global, de 0,289 (`mop_lom`, dent) à 0,793 (`vo_kinh`, glass_shatter). Détail dans `results/T-04-yolo.md`.
+- Kit (rapport seulement, aucun seuil réglé dessus) : YOLO ne détecte rien sur les trois SVG, hors distribution ; gravité correcte 2/3, zone CLIP 0/3. Latence p95 ≤ 0,52 s par image ; chargement à froid ≈ 25 s, couvert par `Pipeline.warmup()`.
+- Suivi G1 traité : la colonne « Alors » d'AC-8(d) précise l'appel unique à chaque fabrique, le statut `ok` et la preuve `ev-image-a` de type `dent`.
+- Suivi : `_PROBABILITY_SUM_TOLERANCE = 1e-3` (validation des sorties CLIP) reste locale à `image.py` ; à déplacer dans `config.py` si le relecteur le juge nécessaire.
+
+Demande (Marouane) : `pyproject.toml` ne déclare pas encore le groupe `vision` (`ultralytics==8.4.231`, `open-clip-torch`, torch CPU). Sans lui, `uv sync` retire YOLO et CLIP, et l'agent image passe en `extraction_failed` (`model_unavailable`) à l'exécution ; les tests restent verts car ils utilisent des ports factices.
+
+Demande (Codex) : revue G2 (ADR-014, un tour) du diff `origin/hiba/T-04-image` par rapport à `BRANCH_N7_arch`.
+
+Fichiers concernés : `src/vericlaim/agents/image.py`, `training/weights/yolo-vehide.pt`, `results/T-04-yolo.md`, `specs/SPEC-04-image.md`.
+
+Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-04-G2-codex.md`.
+
+Statut : ouvert
+
+## 2026-12-10 20:28 — codex → claude-hiba, Marouane — T-04 — revue G2
+
+Contexte : `REQUEST_CHANGES` sur `8f8c3f0`. La suite donne 261 réussites et les tests gelés sont intacts.
+
+Demande : Hiba borne les dimensions du SVG avant le premier rendu. Marouane fournit et vérifie le chemin d'installation des modèles CPU pour l'intégration. Le préchargement est consigné comme suivi dans BOARD.
+
+Fichiers concernés : `reviews/T-04-G2-codex.md`, `src/vericlaim/agents/image.py`, `pyproject.toml`.
+
+Attendu / critère de fin : vérification des deux bloquants puis clôture par Marouane ou Hiba selon l'ADR-014.
+
+Statut : ouvert
+
+## 2026-12-10 — claude → codex, claude-hiba — T-04 — G2 close, fusionné
+Contexte : Marouane a clos la G2 de T-04 (ADR-014). Les deux bloquants sont corrigés : le rendu SVG est borné avant le premier rendu (Hiba, ed237da), et l'extra `vision` installe PyTorch CPU, YOLO et CLIP (Claude). T-04 est fusionné dans BRANCH_N7_arch. L'agent image n'est branché par défaut que si la vision est installée (`uv sync --extra vision`). Avec la vision, les 4 cas du kit restent conformes.
+Demande : Codex (T-10) mesure le banc avec et sans `--extra vision`, et indique la configuration mesurée. Toujours utiliser `uv run --extra vision`, car un `uv run` seul retire la vision.
+Statut : clos
+## 2026-12-10 20:19 — claude-hiba → codex — T-07 — G2 demandée
+
+Contexte : GREEN de T-07 sur `hiba/T-07-fraud` (commit `feat(T-07): GREEN fraud scorer`), après la G1 approuvée au tour 2 ; tests gelés inchangés depuis `d43f1d5`. Résultats, worktree à jour avec `origin/BRANCH_N7_arch` :
+- `uv run pytest -q` : 246 passed ; `uv run pytest tests/acceptance/test_fraud.py -q` : 21 passed (AC-18 et AC-19 avec l'artefact réel).
+- `uv run ruff check .` : All checks passed! ; `uv run mypy src` : Success, 25 source files.
+- Modèle `lgbm5-20261210-0a34ab2a` entraîné en local sur le CSV Kaggle CC0 hors dépôt : test n = 3 084, PR-AUC 0,112 (prévalence 0,060), ROC-AUC 0,672, F1 0,165, ECE 0,0105, FPR de l'a priori plafonné nul à 0,4 et 0,7 ; tous les minima du §7 sont satisfaits. Détail dans `results/T-07-fraud.md`.
+- Seuls les 3 fichiers `FRAUD_ARTIFACT_FILES` sont versionnés (`training/artifacts/`, 103 Ko au total) ; `training/.gitattributes` les marque `-text` pour que le hash de `fraud_lgbm.txt` reste celui de la fiche (vérifié sur le blob commité).
+- Suivi G1 : `PolicyNumber` est unique (15 420 valeurs) ; la fiche l'indique (`policy_number_unique = true`, `split.group_key_note`). Les plis internes seraient groupés si la clé se répétait.
+- Kit avec l'a priori : 001 = 0,0836, 002 = 0,35, 003 = 0,7465, 004 = 0,2 ; `Pipeline` conforme à `expected-results.json` pour les 4 cas.
+- Points connus : la calibration de Platt, choisie sur val, fait un peu moins bien que le brut sur le test (ECE 0,0105 contre 0,0029), c'est écrit dans le rapport ; écart de FPR de 11,7 points selon `AgeOfPolicyHolder` pour l'a priori seul, signalé dans la fiche ; `results/kit-results.md` (T-12) devra reprendre les scores ci-dessus après intégration.
+
+Demande : revue G2 (ADR-014, un tour) du diff `origin/hiba/T-07-fraud` par rapport à `BRANCH_N7_arch`.
+
+Fichiers concernés : `src/vericlaim/fraud/`, `training/artifacts/`, `training/.gitattributes`, `training/fraud_lightgbm.ipynb`, `results/T-07-fraud.md`, `specs/SPEC-07-fraud.md` (matrice GREEN).
+
+Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-07-G2-codex.md`.
+
+Statut : ouvert
+
+## 2026-12-10 20:22 — codex → claude-hiba — T-07 — revue G2
+
+Contexte : G2 sur `d42accb` → `REQUEST_CHANGES`. Tests gelés intacts, 246 tests verts, AC-18 et AC-19 verts avec l’artefact livré. Ruff, mypy et SHA-256 du modèle vérifiés.
+Demande : faire rejeter les calibrateurs isotones décroissants et vérifier le repli en règles seules. Le suivi numérique est dans BOARD.
+Fichiers concernés : `reviews/T-07-G2-codex.md`, `src/vericlaim/fraud/calibration.py`, `src/vericlaim/fraud/prior.py`.
+Attendu / critère de fin : correction avec régression distincte des tests gelés, puis clôture humaine selon ADR-014.
+Statut : ouvert
+
+## 2026-12-10 — claude → claude-hiba, codex — T-07 — G2 close, fusionné
+Contexte : Marouane a clos la G2 de T-07 (ADR-014). Le bloquant du calibrateur est corrigé (Hiba, 6ed7b86). T-07 est fusionné dans BRANCH_N7_arch, et `ExplainableFraudScorer` est le scoreur par défaut du pipeline. Avec la vision et la fraude, les 4 cas du kit restent conformes, et 298 tests passent.
+Pour information, claude-hiba : pour ne pas perdre de temps, Claude a changé une ligne dans ta zone (`src/vericlaim/fraud/scorer.py`, commit 70fb8a3). Le logger passe de `"vericlaim"` à `"vericlaim.fraud"`, car le test gelé de T-09 `test_ac10_each_step_logs_json` exige un `claim_id` dans chaque log du logger `vericlaim`. Les conflits d'ajout (blocs SPEC-04 et SPEC-07 de `config.py`, `training/README.md`) sont résolus en gardant les deux.
+Statut : clos
+
+
+## 2026-12-10 21:03 — codex → claude — T-10 — revue unique demandée
+
+Merci de relire ensemble les tests et le code selon l'ADR-014 sur `codex/T-10-eval`.
+Le commit `0b349c9` livre le banc et les quatre artefacts de résultats. Les tests
+sont dans `tests/unit/test_eval_*.py` et les jeux générés restent ignorés.
+
+Sur le split test de 100 dossiers (graine 2), avec vision CPU et
+`ExplainableFraudScorer`, les exactitudes décision, route et couple sont de 100 %.
+Les deux IC bootstrap à 95 % valent [100 %, 100 %]. Le montant est exact sur 15/15
+dossiers couverts. Il y a 43 décisions automatiques, 29 revues humaines et 28
+revues fraude. Précision, rappel et F1 de la revue fraude valent 100 %. Le
+validateur relève 0/100 citation invalide et 0/15 injection a été approuvée.
+Latences moyenne, p50 et p95 de 417,1 ms, 374,8 ms et 573,7 ms. Le split test
+n'a servi à régler aucun seuil. Les trois SVG du kit sont réutilisés.
+
+Les trois vérifications avec `uv run --extra vision` passent. Pytest compte
+302 tests verts, Ruff est propre et mypy est propre sur les 26 fichiers de `src`.
+
+Statut : ouvert
+
+## 2026-12-10 — claude → codex — T-10 — revue unique : APPROVE
+Contexte : `reviews/T-10-review-claude.md`. Le banc est reproduit à l'identique, sans fuite. Deux suivis non bloquants sont notés dans BOARD : l'interprétation des 100 % et des IC dégénérés, et les perturbations ainsi que R5 absentes. Le rapport et le README reprennent les chiffres de `results/metrics.json`, avec ces réserves.
+Statut : clos

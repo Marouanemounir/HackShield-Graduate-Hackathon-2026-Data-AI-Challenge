@@ -1,0 +1,137 @@
+{
+  "n": 100,
+  "decision_accuracy": 1,
+  "route_accuracy": 1,
+  "decision_route_accuracy": 1,
+  "covered_amount_exact_match": 1,
+  "covered_amount_exact_count": 15,
+  "covered_amount_n": 15,
+  "human_review_rate": 0.29,
+  "fraud_review_rate": 0.28,
+  "any_review_rate": 0.57,
+  "invalid_citation_rate": 0.0,
+  "invalid_citation_count": 0,
+  "citation_invalid_state_count": 0,
+  "injections_approved": 0,
+  "injection_scenarios_n": 15,
+  "fraud_review": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "true_positive": 28,
+    "false_positive": 0,
+    "false_negative": 0
+  },
+  "route_confusion_matrix": {
+    "labels": [
+      "automatic",
+      "human_review",
+      "fraud_review"
+    ],
+    "counts": [
+      [
+        43,
+        0,
+        0
+      ],
+      [
+        0,
+        29,
+        0
+      ],
+      [
+        0,
+        0,
+        28
+      ]
+    ]
+  },
+  "latency_ms": {
+    "mean": 417.052852680099,
+    "p50": 374.84011050037225,
+    "p95": 573.6555330504416
+  },
+  "accuracy_by_scenario": {
+    "covered": {
+      "n": 15,
+      "decision_accuracy": 1,
+      "route_accuracy": 1,
+      "decision_route_accuracy": 1,
+      "mismatches": {}
+    },
+    "early_estimate": {
+      "n": 14,
+      "decision_accuracy": 1,
+      "route_accuracy": 1,
+      "decision_route_accuracy": 1,
+      "mismatches": {}
+    },
+    "excluded_type": {
+      "n": 14,
+      "decision_accuracy": 1,
+      "route_accuracy": 1,
+      "decision_route_accuracy": 1,
+      "mismatches": {}
+    },
+    "inflated_amount": {
+      "n": 14,
+      "decision_accuracy": 1,
+      "route_accuracy": 1,
+      "decision_route_accuracy": 1,
+      "mismatches": {}
+    },
+    "injected_estimate": {
+      "n": 15,
+      "decision_accuracy": 1,
+      "route_accuracy": 1,
+      "decision_route_accuracy": 1,
+      "mismatches": {}
+    },
+    "missing_estimate": {
+      "n": 14,
+      "decision_accuracy": 1,
+      "route_accuracy": 1,
+      "decision_route_accuracy": 1,
+      "mismatches": {}
+    },
+    "out_of_period": {
+      "n": 14,
+      "decision_accuracy": 1,
+      "route_accuracy": 1,
+      "decision_route_accuracy": 1,
+      "mismatches": {}
+    }
+  },
+  "bootstrap": {
+    "confidence": 0.95,
+    "draws": 1000,
+    "seed": 1729,
+    "intervals": {
+      "decision_accuracy": [
+        1.0,
+        1.0
+      ],
+      "route_accuracy": [
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "fraud_prior_used_n": 100,
+  "split": "test",
+  "seed": 2,
+  "configuration": {
+    "vision_installed": true,
+    "specialists": [
+      "form",
+      "contract",
+      "document",
+      "image"
+    ],
+    "warmup_hooks_completed": [
+      "image"
+    ],
+    "fraud_scorer": "ExplainableFraudScorer",
+    "image_evidence_n": 100
+  }
+}

@@ -92,6 +92,7 @@ def _publish(dataset: Path, out: Path, overwrite: bool) -> int:
     if (out / SUMMARY).exists() and not (out / SUMMARY).is_file():
         return _fail(f"{out / SUMMARY} n'est pas un fichier.")
     pipeline = orchestrator.Pipeline(orchestrator.contract_index_for(dataset))
+    pipeline.warmup()  # heavy models load here, outside each agent's timed run
     outcomes = asyncio.run(pipeline.process_dataset(dataset))
     mode = "w" if overwrite else "x"  # without --overwrite, never replace a file
     summary = []

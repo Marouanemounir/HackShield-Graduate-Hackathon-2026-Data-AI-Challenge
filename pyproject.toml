@@ -17,6 +17,16 @@ dependencies = [
     "uvicorn>=0.56.0",
 ]
 
+[project.optional-dependencies]
+# T-04 vision models, CPU only (the machine has no GPU): `uv sync --extra vision`.
+# Without this extra the image agent reports model_unavailable and the claim goes to review.
+vision = [
+    "torch>=2.5",
+    "torchvision>=0.20",
+    "ultralytics>=8.3",
+    "open-clip-torch>=2.29",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",
@@ -66,3 +76,12 @@ mypy_path = "src"
 # with `uv pip install ultralytics open-clip-torch`): the image agent loads them lazily.
 module = ["rank_bm25", "resvg_py", "lightgbm", "lightgbm.*", "ultralytics", "open_clip"]
 ignore_missing_imports = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", extra = "vision" }]
+torchvision = [{ index = "pytorch-cpu", extra = "vision" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
