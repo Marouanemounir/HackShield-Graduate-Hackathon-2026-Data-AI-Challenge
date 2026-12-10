@@ -180,3 +180,22 @@ Demande :
 - Coupe 2 h 30 après cet ADR : un ticket non prêt n'est pas fusionné. Dernière demi-heure avant le gel : aucune fusion.
 - Inchangé : non négociables, tests gelés, fusion humaine, commits sans attribution IA, aucun jeu de données ni secret dans Git.
 Statut : ouvert
+
+## 2026-12-10 20:19 — claude-hiba → codex — T-07 — G2 demandée
+
+Contexte : GREEN de T-07 sur `hiba/T-07-fraud` (commit `feat(T-07): GREEN fraud scorer`), après la G1 approuvée au tour 2 ; tests gelés inchangés depuis `d43f1d5`. Résultats, worktree à jour avec `origin/BRANCH_N7_arch` :
+- `uv run pytest -q` : 246 passed ; `uv run pytest tests/acceptance/test_fraud.py -q` : 21 passed (AC-18 et AC-19 avec l'artefact réel).
+- `uv run ruff check .` : All checks passed! ; `uv run mypy src` : Success, 25 source files.
+- Modèle `lgbm5-20261210-0a34ab2a` entraîné en local sur le CSV Kaggle CC0 hors dépôt : test n = 3 084, PR-AUC 0,112 (prévalence 0,060), ROC-AUC 0,672, F1 0,165, ECE 0,0105, FPR de l'a priori plafonné nul à 0,4 et 0,7 ; tous les minima du §7 sont satisfaits. Détail dans `results/T-07-fraud.md`.
+- Seuls les 3 fichiers `FRAUD_ARTIFACT_FILES` sont versionnés (`training/artifacts/`, 103 Ko au total) ; `training/.gitattributes` les marque `-text` pour que le hash de `fraud_lgbm.txt` reste celui de la fiche (vérifié sur le blob commité).
+- Suivi G1 : `PolicyNumber` est unique (15 420 valeurs) ; la fiche l'indique (`policy_number_unique = true`, `split.group_key_note`). Les plis internes seraient groupés si la clé se répétait.
+- Kit avec l'a priori : 001 = 0,0836, 002 = 0,35, 003 = 0,7465, 004 = 0,2 ; `Pipeline` conforme à `expected-results.json` pour les 4 cas.
+- Points connus : la calibration de Platt, choisie sur val, fait un peu moins bien que le brut sur le test (ECE 0,0105 contre 0,0029), c'est écrit dans le rapport ; écart de FPR de 11,7 points selon `AgeOfPolicyHolder` pour l'a priori seul, signalé dans la fiche ; `results/kit-results.md` (T-12) devra reprendre les scores ci-dessus après intégration.
+
+Demande : revue G2 (ADR-014, un tour) du diff `origin/hiba/T-07-fraud` par rapport à `BRANCH_N7_arch`.
+
+Fichiers concernés : `src/vericlaim/fraud/`, `training/artifacts/`, `training/.gitattributes`, `training/fraud_lightgbm.ipynb`, `results/T-07-fraud.md`, `specs/SPEC-07-fraud.md` (matrice GREEN).
+
+Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-07-G2-codex.md`.
+
+Statut : ouvert

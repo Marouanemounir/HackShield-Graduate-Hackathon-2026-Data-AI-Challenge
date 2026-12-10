@@ -12,7 +12,7 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 | T-04 | SPEC-04 | Agent image : qualité, SVG→raster, YOLO VehiDE, CLIP zero-shot, gravité | Hiba (Claude) | Codex | TODO | hiba/T-04-image | J2 |
 | T-05 | SPEC-05 | RAG contrat : découpage par clause, BM25 + dense + reranker, citations | Claude | Codex | DONE | claude/J1-core-a | J1 |
 | T-06 | SPEC-06 | Auditeur de cohérence intermodale (dates, montants, zones, type) | Claude | Codex | DONE | claude/J1-core-b | J1 |
-| T-07 | SPEC-07 | Fraude : signaux explicables + LightGBM (Kaggle CC0) + SHAP + calibration | Hiba (Claude) | Codex | RED (G1 approuvée au tour 2, tests gelés) | hiba/T-07-fraud | J2 |
+| T-07 | SPEC-07 | Fraude : signaux explicables + LightGBM (Kaggle CC0) + SHAP + calibration | Hiba (Claude) | Codex | G2 | hiba/T-07-fraud | J2 |
 | T-08 | SPEC-08 | Arbitre aveugle + validateur de citations à 3 niveaux + lettre | Claude | Codex | DONE | claude/J1-core-b | J1 |
 | T-09 | SPEC-09 | Orchestrateur asynchrone, états d'erreur, retries, traces | Claude | Codex | DONE | claude/J1-core-b | J1 |
 | T-10 | SPEC-10 | Banc d'éval : split caché 200 dossiers, perturbations, métriques, graphiques | Codex | Claude | TODO | codex/T-10-eval | J2 |
