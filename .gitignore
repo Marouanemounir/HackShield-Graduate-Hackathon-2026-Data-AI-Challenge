@@ -25,3 +25,5 @@ eval/hidden/
 !models/*.pt
 mlruns/
 .cache/
+# Jeux synthétiques du banc T-10 (pièces et vérités terrain)
+eval/generated/
