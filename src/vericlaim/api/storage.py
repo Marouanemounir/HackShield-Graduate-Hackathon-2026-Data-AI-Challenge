@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import unicodedata
@@ -59,6 +60,9 @@ def sanitize_filename(raw: str, max_length: int = API_MAX_FILENAME_LENGTH) -> st
     if not name:
         return None
     stem, ext = _split_ext(name)
+    if len(ext) >= max_length:
+        # No room for even one character of stem: the name cannot be kept within the limit.
+        return None
     name = stem + ext.lower()
     if len(name) > max_length:
         name = _fit(stem, ext.lower(), max_length)
@@ -81,6 +85,13 @@ def unique_names(names: Sequence[str], max_length: int = API_MAX_FILENAME_LENGTH
     return result
 
 
+def _read_nofollow(path: Path) -> bytes:
+    """Read a managed file, refusing a symbolic link (``OSError``/ELOOP)."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as handle:
+        return handle.read()
+
+
 class RunStore:
     """Reads and writes ``<runs_dir>/<claim_id>/``; every read goes back to the disk."""
 
@@ -95,8 +106,12 @@ class RunStore:
     def reserve(self, claim_id: str) -> Path:
         """Exclusive creation of the run directory; ``FileExistsError`` if already taken."""
         run = self.run_dir(claim_id)
-        run.mkdir()
-        (run / ATTACHMENTS_DIR).mkdir()
+        run.mkdir()  # exclusive: the only source of 409
+        try:
+            (run / ATTACHMENTS_DIR).mkdir()
+        except BaseException:
+            shutil.rmtree(run, ignore_errors=True)
+            raise
         return run
 
     @staticmethod
@@ -118,29 +133,44 @@ class RunStore:
             handle.write(meta.model_dump_json())
 
     def is_complete(self, claim_id: str) -> bool:
-        return is_valid_claim_id(claim_id) and (self.runs_dir / claim_id / META_FILE).is_file()
+        """A real (non-link) run directory holding a real ``meta.json``."""
+        if not is_valid_claim_id(claim_id):
+            return False
+        run = self.runs_dir / claim_id
+        meta = run / META_FILE
+        return not run.is_symlink() and run.is_dir() and not meta.is_symlink() and meta.is_file()
 
     def claim_ids(self) -> list[str]:
         if not self.runs_dir.is_dir():
             return []
-        return [p.name for p in self.runs_dir.iterdir() if p.is_dir() and self.is_complete(p.name)]
+        return [p.name for p in self.runs_dir.iterdir() if self.is_complete(p.name)]
+
+    def _checked_run(self, claim_id: str) -> Path:
+        run = self.run_dir(claim_id)
+        if run.is_symlink():
+            raise FileNotFoundError(claim_id)
+        return run
 
     def meta(self, claim_id: str) -> RunMeta:
-        return RunMeta.model_validate_json((self.run_dir(claim_id) / META_FILE).read_bytes())
+        return RunMeta.model_validate_json(_read_nofollow(self._checked_run(claim_id) / META_FILE))
 
     def outcome(self, claim_id: str) -> ClaimOutcome:
-        path = self.run_dir(claim_id) / OUTCOME_FILE
-        return ClaimOutcome.model_validate_json(path.read_bytes())
+        path = self._checked_run(claim_id) / OUTCOME_FILE
+        return ClaimOutcome.model_validate_json(_read_nofollow(path))
 
     def reviews(self, claim_id: str) -> list[HumanReview]:
-        path = self.run_dir(claim_id) / REVIEWS_FILE
-        if not path.is_file():
+        path = self._checked_run(claim_id) / REVIEWS_FILE
+        if not path.exists() and not path.is_symlink():
             return []
-        lines = path.read_text(encoding="utf-8").splitlines()
+        # Records are separated by LF only: str.splitlines would also split on U+2028 etc.
+        lines = _read_nofollow(path).decode("utf-8").split("\n")
         return [HumanReview.model_validate_json(line) for line in lines if line.strip()]
 
     def append_review(self, claim_id: str, review: HumanReview) -> None:
-        with (self.run_dir(claim_id) / REVIEWS_FILE).open("a", encoding="utf-8") as handle:
+        path = self._checked_run(claim_id) / REVIEWS_FILE
+        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW
+        fd = os.open(path, flags, 0o644)
+        with os.fdopen(fd, "a", encoding="utf-8") as handle:
             handle.write(review.model_dump_json() + "\n")
 
     def detail(self, claim_id: str) -> ClaimDetail:

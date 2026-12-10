@@ -81,6 +81,32 @@ _LOGGED_ROUTES: tuple[tuple[str, re.Pattern[str], str], ...] = tuple(
 )
 
 
+#: OpenAPI description of the multipart body (parsed by hand in the route, so that the
+#: envelope checks of SPEC-11 §3.5 keep their order); lets Swagger UI offer the fields.
+_SUBMIT_BODY: dict[str, Any] = {
+    "required": True,
+    "content": {
+        "multipart/form-data": {
+            "schema": {
+                "type": "object",
+                "required": ["form"],
+                "properties": {
+                    "form": {
+                        "type": "string",
+                        "description": "Formulaire du dossier, objet JSON (synthétique).",
+                    },
+                    "files": {
+                        "type": "array",
+                        "items": {"type": "string", "format": "binary"},
+                        "description": "Pièces jointes (svg, png, jpg, webp, pdf, txt, md).",
+                    },
+                },
+            }
+        }
+    },
+}
+
+
 def _utf8(data: bytes) -> str | None:
     try:
         return data.decode("utf-8")
@@ -257,7 +283,16 @@ def create_app(settings: ApiSettings | None = None, pipeline: Pipeline | None = 
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         started = time.perf_counter()
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            # Unexpected errors are rendered 500 outside this middleware: still log them once.
+            _log_once(request, started, 500)
+            raise
+        _log_once(request, started, response.status_code)
+        return response
+
+    def _log_once(request: Request, started: float, status: int) -> None:
         path = request.url.path
         for method, pattern, step in _LOGGED_ROUTES:
             match = pattern.match(path)
@@ -271,11 +306,10 @@ def create_app(settings: ApiSettings | None = None, pipeline: Pipeline | None = 
                 "claim_id": claim_id,
                 "step": step,
                 "duration_ms": round((time.perf_counter() - started) * 1000, 3),
-                "status": response.status_code,
+                "status": status,
             }
             logger.info(json.dumps(payload))
-            break
-        return response
+            return
 
     # --- helpers bound to this app ----------------------------------------------------------
 
@@ -286,6 +320,9 @@ def create_app(settings: ApiSettings | None = None, pipeline: Pipeline | None = 
         return store.detail(claim_id)
 
     async def read_parts(request: Request) -> tuple[str | None, list[UploadFile]]:
+        content_type = request.headers.get("content-type", "")
+        if content_type.split(";", 1)[0].strip().lower() != "multipart/form-data":
+            raise _invalid("Le dépôt doit être envoyé en multipart/form-data.")
         try:
             data = await request.form(
                 max_files=settings.max_attachments,
@@ -313,17 +350,16 @@ def create_app(settings: ApiSettings | None = None, pipeline: Pipeline | None = 
         return form_text, uploads
 
     def stored_names(uploads: Sequence[UploadFile]) -> list[str]:
+        # Name then extension of each file, in sending order: the first failure wins.
         cleaned: list[str] = []
         for i, upload in enumerate(uploads):
             name = sanitize_filename(upload.filename or "")
             if name is None:
                 raise _invalid("Nom de pièce inexploitable.", [f"files[{i}]"])
-            cleaned.append(name)
-        names = unique_names(cleaned)
-        for i, name in enumerate(names):
             if Path(name).suffix.lower() not in settings.allowed_extensions:
                 raise _unsupported("Type de pièce non accepté.", [f"files[{i}]"])
-        return names
+            cleaned.append(name)
+        return unique_names(cleaned)  # de-duplication keeps each extension
 
     def reserve(claim_id: str | None) -> tuple[str, Path]:
         if claim_id is not None:
@@ -373,7 +409,12 @@ def create_app(settings: ApiSettings | None = None, pipeline: Pipeline | None = 
     async def health() -> Health:
         return Health(status="ok", version=__version__)
 
-    @app.post("/claims", status_code=201, response_model=ClaimDetail)
+    @app.post(
+        "/claims",
+        status_code=201,
+        response_model=ClaimDetail,
+        openapi_extra={"requestBody": _SUBMIT_BODY},
+    )
     async def submit_claim(request: Request, response: Response) -> ClaimDetail:
         form_text, uploads = await read_parts(request)
         form = _parse_form(form_text)
