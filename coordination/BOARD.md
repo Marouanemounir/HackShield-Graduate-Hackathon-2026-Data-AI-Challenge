@@ -15,7 +15,7 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 | T-07 | SPEC-07 | Fraude : signaux explicables + LightGBM (Kaggle CC0) + SHAP + calibration | Hiba (Claude) | Codex | DONE (G2 close par Marouane, ADR-014) | hiba/T-07-fraud | J2 |
 | T-08 | SPEC-08 | Arbitre aveugle + validateur de citations à 3 niveaux + lettre | Claude | Codex | DONE | claude/J1-core-b | J1 |
 | T-09 | SPEC-09 | Orchestrateur asynchrone, états d'erreur, retries, traces | Claude | Codex | DONE | claude/J1-core-b | J1 |
-| T-10 | SPEC-10 | Banc d'éval : split caché 200 dossiers, perturbations, métriques, graphiques | Codex | Claude | TODO | codex/T-10-eval | J2 |
+| T-10 | SPEC-10 | Banc d'éval : split caché 200 dossiers, perturbations, métriques, graphiques | Codex | Claude | DONE (revue unique APPROVE, ADR-014) | codex/T-10-eval | J2 |
 | T-11 | SPEC-11 | API FastAPI (Claude) + UI Streamlit dépôt/revue/dashboard (Codex) | Codex | Claude | TODO | codex/T-11-ui | J2–J3 |
 | T-12 | SPEC-12 | README, `results/`, rapport PDF, démo | Claude | Codex | TODO | claude/T-12-report | J3 |
 
@@ -35,6 +35,8 @@ T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → *
 
 ## Suivis de revue
 
+- **T-10 · interprétation** — Les 100 % portent sur des scénarios synthétiques dans la distribution du système (un gabarit de devis, les SVG du kit). L'IC bootstrap est dégénéré ; il faut annoncer la borne inférieure de la règle de trois (environ 97 % à 95 %).
+- **T-10 · couverture** — Ajouter les perturbations (image floue ou illisible, PDF vide ou corrompu, pièce supprimée, dates incohérentes) et un scénario R5 (écart de 5 à 20 %).
 - **T-04 · vision sur le kit** — Sur les dessins SVG du kit, YOLO (entraîné sur photos) ne détecte aucun dommage (`severity = none`) et la zone CLIP est approximative. La cohérence ignore la zone quand la gravité vaut `none`, et les décisions ne changent pas. À mesurer sur de vraies photos.
 - **T-04, suivi G2** — Aligner le rapport sur le chargement à froid réel et traiter le préchargement dans l’intégration du spécialiste image.
 - **T-07 · G2 (MAJEUR, suivi ADR-014)** — Un attribut numérique non représentable en flottant (ex. `deductible_eur = 10**400`) fait lever `OverflowError` dans `math.isfinite` (`src/vericlaim/fraud/features.py`), y compris en règles seules. À traiter comme valeur manquante (SPEC-07 §3.2).
