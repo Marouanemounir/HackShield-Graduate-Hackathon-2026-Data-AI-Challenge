@@ -31,7 +31,7 @@ from vericlaim.fraud.features import FeatureRow, as_number, extract_features
 from vericlaim.fraud.prior import PriorModel, PriorPrediction, load_prior_model
 from vericlaim.fraud.rules import no_exposure_ids, rule_signals
 
-logger = logging.getLogger("vericlaim")
+logger = logging.getLogger("vericlaim.fraud")
 
 PriorStatus = Literal["used", "unavailable", "no_features"]
 
