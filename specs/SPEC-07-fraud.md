@@ -336,25 +336,25 @@ Les seuils 0,55 et 0,03 sont ceux du tour précédent de cette spec : seule leur
 
 | AC | Test | Fichier de code | Statut |
 |---|---|---|---|
-| AC-1 | `tests/acceptance/test_fraud.py::test_ac1_clean_kit_case_stays_low` | `src/vericlaim/fraud/` | RED (NotImplementedError) |
-| AC-2 | `tests/acceptance/test_fraud.py::test_ac2_two_material_contradictions_reach_fraud_review` | idem | RED (NotImplementedError) |
-| AC-3 | `tests/acceptance/test_fraud.py::test_ac3_no_exposure_caps_score` | idem | RED (NotImplementedError) |
-| AC-4 | `tests/acceptance/test_fraud.py::test_ac4_missing_document_is_not_a_signal` | idem | RED (NotImplementedError) |
-| AC-5 | `tests/acceptance/test_fraud.py::test_ac5_pipeline_kit_matches_expected_results` | idem | RED (NotImplementedError) |
-| AC-6 | `tests/acceptance/test_fraud.py::test_ac6_policy_age_and_reporting_delay_signals` | idem | RED (NotImplementedError) |
-| AC-7 | `tests/acceptance/test_fraud.py::test_ac7_no_visible_damage_signal` | idem | RED (NotImplementedError) |
-| AC-8 | `tests/acceptance/test_fraud.py::test_ac8_noisy_or_combination_is_bounded_and_monotone` | idem | RED (NotImplementedError) |
-| AC-9 | `tests/acceptance/test_fraud.py::test_ac9_shap_contributions_become_fixed_sentences` | idem | RED (NotImplementedError) |
-| AC-10 | `tests/acceptance/test_fraud.py::test_ac10_feature_mapping_from_evidences` | idem | RED (NotImplementedError) |
-| AC-11 | `tests/acceptance/test_fraud.py::test_ac11_prior_failures_fall_back_to_rules` | idem | RED (NotImplementedError) |
-| AC-12 | `tests/acceptance/test_fraud.py::test_ac12_loader_refuses_invalid_artifacts` | idem | RED (NotImplementedError) |
-| AC-13 | `tests/acceptance/test_fraud.py::test_ac13_calibration_isotonic_and_platt` | idem | RED (NotImplementedError) |
-| AC-14 | `tests/acceptance/test_fraud.py::test_ac14_neutral_language_and_cited_ids_only` | idem | RED (NotImplementedError) |
-| AC-15 | `tests/acceptance/test_fraud.py::test_ac15_deterministic_and_opens_no_claim_file` | idem | RED (NotImplementedError) |
-| AC-16 | `tests/acceptance/test_fraud.py::test_ac16_degenerate_inputs_never_raise` | idem | RED (NotImplementedError) |
-| AC-17 | `tests/acceptance/test_fraud.py::test_ac17_config_block_and_threshold_invariants` | `src/vericlaim/config.py` | vert dès le RED : ne vérifie que le bloc de config, qui contient déjà les constantes du §9 |
-| AC-18 | `tests/acceptance/test_fraud.py::test_ac18_model_card_documents_split_calibration_metrics` | `training/artifacts/`, `training/fraud_lightgbm.ipynb` | RED (`AssertionError: missing artifact fraud_lgbm.txt` : l'artefact n'est pas encore entraîné ; aucun code de `vericlaim.fraud` n'est appelé) |
-| AC-19 | `tests/acceptance/test_fraud.py::test_ac19_real_lightgbm_prior_end_to_end` | `src/vericlaim/fraud/`, `training/artifacts/` | RED (NotImplementedError dans `load_prior_model`, avant toute lecture de l'artefact ; l'artefact manque aussi) |
+| AC-1 | `tests/acceptance/test_fraud.py::test_ac1_clean_kit_case_stays_low` | `src/vericlaim/fraud/` | GREEN |
+| AC-2 | `tests/acceptance/test_fraud.py::test_ac2_two_material_contradictions_reach_fraud_review` | idem | GREEN |
+| AC-3 | `tests/acceptance/test_fraud.py::test_ac3_no_exposure_caps_score` | idem | GREEN |
+| AC-4 | `tests/acceptance/test_fraud.py::test_ac4_missing_document_is_not_a_signal` | idem | GREEN |
+| AC-5 | `tests/acceptance/test_fraud.py::test_ac5_pipeline_kit_matches_expected_results` | idem | GREEN |
+| AC-6 | `tests/acceptance/test_fraud.py::test_ac6_policy_age_and_reporting_delay_signals` | idem | GREEN |
+| AC-7 | `tests/acceptance/test_fraud.py::test_ac7_no_visible_damage_signal` | idem | GREEN |
+| AC-8 | `tests/acceptance/test_fraud.py::test_ac8_noisy_or_combination_is_bounded_and_monotone` | idem | GREEN |
+| AC-9 | `tests/acceptance/test_fraud.py::test_ac9_shap_contributions_become_fixed_sentences` | idem | GREEN |
+| AC-10 | `tests/acceptance/test_fraud.py::test_ac10_feature_mapping_from_evidences` | idem | GREEN |
+| AC-11 | `tests/acceptance/test_fraud.py::test_ac11_prior_failures_fall_back_to_rules` | idem | GREEN |
+| AC-12 | `tests/acceptance/test_fraud.py::test_ac12_loader_refuses_invalid_artifacts` | idem | GREEN |
+| AC-13 | `tests/acceptance/test_fraud.py::test_ac13_calibration_isotonic_and_platt` | idem | GREEN |
+| AC-14 | `tests/acceptance/test_fraud.py::test_ac14_neutral_language_and_cited_ids_only` | idem | GREEN |
+| AC-15 | `tests/acceptance/test_fraud.py::test_ac15_deterministic_and_opens_no_claim_file` | idem | GREEN |
+| AC-16 | `tests/acceptance/test_fraud.py::test_ac16_degenerate_inputs_never_raise` | idem | GREEN |
+| AC-17 | `tests/acceptance/test_fraud.py::test_ac17_config_block_and_threshold_invariants` | `src/vericlaim/config.py` | GREEN |
+| AC-18 | `tests/acceptance/test_fraud.py::test_ac18_model_card_documents_split_calibration_metrics` | `training/artifacts/`, `training/fraud_lightgbm.ipynb` | GREEN |
+| AC-19 | `tests/acceptance/test_fraud.py::test_ac19_real_lightgbm_prior_end_to_end` | `src/vericlaim/fraud/`, `training/artifacts/` | GREEN |
 
 ## 9. Constantes du bloc « SPEC-07 » (fin de `src/vericlaim/config.py`)
 
