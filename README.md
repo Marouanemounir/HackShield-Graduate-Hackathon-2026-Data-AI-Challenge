@@ -22,6 +22,17 @@ uv run python -m vericlaim.cli run data/synthetic-dataset --out out/
 
 La dernière commande traite les 4 dossiers du kit et écrit un fichier JSON par dossier (décision, EvidenceStore, trace, lettre) et un `summary.json`. Résultats attendus et obtenus : [results/kit-results.md](results/kit-results.md). Exemple de décision : [results/example-decision.json](results/example-decision.json).
 
+### API et interface
+
+L'API FastAPI (T-11) expose le pipeline et la revue humaine ; l'interface Streamlit l'appelle. Lancez-les dans deux terminaux :
+
+```bash
+uv run --extra vision uvicorn vericlaim.api:create_app --factory   # API sur http://127.0.0.1:8000 (/docs)
+uv run --extra vision streamlit run ui/app.py                       # interface sur http://localhost:8501
+```
+
+L'interface a quatre onglets : dépôt d'un dossier (cas du kit préremplis), détail d'un dossier (décision, citations, preuves, trace, lettre), file de revue humaine, tableau de bord avec les métriques du split caché. Les dossiers soumis sont stockés sous `.runs/`, ignoré par Git. Les revues humaines sont ajoutées à part (append-only) et ne modifient jamais la décision automatique. La première soumission charge les modèles de vision (environ 20 s). Contrat des routes : [SPEC-11 §10](specs/SPEC-11-api.md).
+
 Composants optionnels :
 - **Vision (agent image T-04)** : `uv sync --extra vision` installe PyTorch en version CPU, YOLO et CLIP. Les poids YOLO entraînés sur VehiDE (19 Mo) sont versionnés dans `training/weights/` (notebook [training/yolo_vehide.ipynb](training/yolo_vehide.ipynb), mAP50 par classe dans [results/T-04-yolo.md](results/T-04-yolo.md)). Sans cette option, l'agent image n'est pas branché et le dossier est décidé sur les autres modalités. Attention : un simple `uv run` resynchronise l'environnement et retire la vision. Utilisez `uv run --extra vision …`.
 - **Entraînement fraude** : `uv sync --group training`, avec le jeu Kaggle CC0 stocké hors du dépôt.
@@ -108,6 +119,8 @@ Après la G1, les tests sont gelés et ne peuvent plus être affaiblis. Les verd
 | `src/vericlaim/consistency/`, `fraud/` | Cohérence intermodale, scoreur de fraude |
 | `src/vericlaim/arbiter/`, `letter/` | Arbitre aveugle, validateur de citations, lettre |
 | `src/vericlaim/orchestrator.py`, `cli.py` | Orchestration déterministe, interface en ligne de commande |
+| `src/vericlaim/api/` | API FastAPI : dépôt, lecture, file et revue humaine (T-11) |
+| `ui/` | Interface Streamlit, cliente de l'API (T-11) |
 | `eval/` | Banc d'évaluation (split caché, perturbations, métriques) |
 | `training/` | Notebooks Kaggle (YOLO VehiDE, LightGBM fraude) |
 | `specs/`, `reviews/`, `coordination/` | Specs, verdicts de revue, tableau et décisions |

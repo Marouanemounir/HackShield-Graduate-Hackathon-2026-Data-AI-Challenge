@@ -78,6 +78,8 @@ Une explication dont une citation est invalide est rejetée (`citation_invalid`)
 
 **États d'erreur explicites** : `invalid_input`, `low_quality`, `extraction_failed`, `citation_invalid`, `needs_human_review`. Le contrat `Decision` impose que `needs_human_review` soit vrai **si et seulement si** la route n'est pas automatique.
 
+**API et interface (T-11).** Une API FastAPI expose le pipeline : dépôt multipart d'un dossier et de ses pièces, lecture de la décision, des preuves, de la trace et de la lettre, file de revue humaine et enregistrement d'une revue. L'API ne décide rien : elle contrôle l'enveloppe HTTP (taille, signature réelle des fichiers, noms assainis, confinement dans `.runs/`, refus des liens symboliques), lance le pipeline et sert son issue telle quelle. Une revue humaine doit citer des preuves du dossier ou des clauses du contrat qui existent ; elle est ajoutée à part, sans jamais réécrire la décision automatique. Une interface Streamlit, cliente de l'API, permet le dépôt, la consultation, la revue humaine et un tableau de bord. 46 tests d'acceptation et de régression couvrent l'API, et 12 tests l'interface.
+
 ## 4. Jeux de données et sources
 
 | Source | Usage | Licence | Dans le dépôt ? |
@@ -93,12 +95,13 @@ Aucune donnée personnelle réelle ni aucun secret n'est versionné. Les jeux Ka
 
 | Composant | Choix | Détail |
 |---|---|---|
-| Langage et outils | Python 3.12 (uv), Pydantic v2, asyncio, pytest, ruff, mypy strict | 5 131 lignes de code dans `src/` et 6 908 lignes de tests |
+| Langage et outils | Python 3.12 (uv), Pydantic v2, asyncio, pytest, ruff, mypy strict | 6 071 lignes de code dans `src/` et 8 403 lignes de tests |
 | Document | Extraction PDF/texte (pypdf), expressions régulières par champ, détection d'injection | Confiance par champ, et montants ambigus rejetés |
 | Contrat | Découpage par clause, BM25 (rank-bm25) et encodeur dense optionnel, fusion par Reciprocal Rank Fusion | Repli sur BM25 seul si l'encodeur dense est indisponible |
 | Cohérence | Règles intermodales en arithmétique rationnelle exacte (`Fraction`) | Seuils de 5 % (écart mineur) et 20 % (écart matériel) |
 | Image | YOLO11s (Ultralytics) entraîné sur VehiDE ; CLIP ViT-B-32 (open_clip) zero-shot pour la zone et en repli | Contrôle qualité (taille, flou par variance du Laplacien), SVG rendu avec une taille bornée, `<title>`/`<desc>` jamais utilisés comme preuve |
 | Fraude | Signaux à règles (OU bruité de poids d'expert) et a priori LightGBM (5 variables) calibré par Platt, avec SHAP | A priori plafonné à 0,35, et score plafonné à 0,2 quand l'exposition est nulle |
+| API et interface | FastAPI (uvicorn), Streamlit, httpx | Aucun LLM, aucune variable d'environnement lue par l'API ; un log JSON par requête |
 | LLM (optionnel) | LiteLLM : Groq en principal, NVIDIA NIM en secours, cache disque | Limité à la reformulation de l'explication, validée et refusée dès qu'un signal de fraude existe |
 
 ## 6. Modifications apportées au kit de départ
@@ -218,7 +221,8 @@ Les cas qui partent **obligatoirement** en revue humaine sont décrits dans le t
 - les 4 dossiers du kit avec tous les agents : 13 s, chargement compris ;
 - pic mémoire : environ 1,8 Go ;
 - split caché, chaîne complète avec la vision, après préchargement : moyenne de 417 ms, p50 de 375 ms et p95 de 574 ms par dossier (`results/metrics.json`) ;
-- banc complet (génération et évaluation de 100 dossiers) : environ 52 s sur CPU.
+- banc complet (génération et évaluation de 100 dossiers) : environ 52 s sur CPU ;
+- via l'API avec la vision : environ 20 s pour la première soumission (chargement des modèles), puis moins d'une seconde par dossier du kit.
 
 **Coût** : 0 € par dossier, car aucun appel externe n'est fait en mode déterministe. Avec l'explicateur LLM, seule l'explication serait générée, avec un cache disque et uniquement des données synthétiques.
 
@@ -231,7 +235,7 @@ Les cas qui partent **obligatoirement** en revue humaine sont décrits dans le t
 
 ## 13. Difficultés rencontrées et améliorations futures
 
-**Méthode.** Nous avons développé par specs et par tests, avec **revue croisée entre deux IA**. Claude Code est l'architecte et l'intégrateur. Codex écrit le document, l'évaluation et l'interface. Hiba écrit l'image et la fraude avec Claude Code, et c'est Codex qui relit ses tickets (ADR-013). Chaque ticket suit ce parcours :
+**Méthode.** Nous avons développé par specs et par tests, avec **revue croisée entre deux IA**. Claude Code est l'architecte et l'intégrateur. Codex écrit le document et l'évaluation. Faute de temps, Claude Code a aussi écrit l'interface, relue par Codex. Hiba écrit l'image et la fraude avec Claude Code, et c'est Codex qui relit ses tickets (ADR-013). Chaque ticket suit ce parcours :
 
 ```text
 SPEC ─► tests RED ─► G1 (revue spec + tests) ─► GREEN ─► REFACTOR ─► G2 (revue du code) ─► fusion humaine
@@ -257,6 +261,5 @@ Les tests sont gelés après la G1. Les 42 verdicts sont dans `reviews/`.
 - des photos réelles annotées et une mesure de la vision dans le pipeline ;
 - un explicateur LLM au rendu structuré ;
 - une calibration de la fraude sur des données locales ;
-- une interface de revue humaine qui renvoie les décisions des experts vers le réglage des seuils ;
-- des tests adverses sur les règles ;
-- l'API FastAPI (T-11) et l'interface Streamlit.
+- le retour des revues humaines, déjà enregistrées par l'API, vers le réglage des seuils ;
+- des tests adverses sur les règles.
