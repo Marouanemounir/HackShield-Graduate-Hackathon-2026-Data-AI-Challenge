@@ -228,12 +228,12 @@ Notations :
 
 ## 7. Métriques et seuils
 
-Protocole sans fuite : la validation officielle VehiDE (`0Val_via_annos.json`) sert **de test et ne sert qu'au rapport**. Le réglage (époques, seuil de confiance, bornes de gravité, prompts) se fait sur une partie de réglage de 10 % tirée de `0Train` avec une graine fixe. Le notebook produit `training/yolo_vehide.ipynb` et les métriques suivantes, à verser dans `results/` via HANDOFF.
+Protocole et fuite : la validation officielle VehiDE (`0Val_via_annos.json`) sert à l'entraînement YOLO pour l'arrêt anticipé (`PATIENCE`) et le choix de `best.pt`. Le mAP mesuré dessus est donc une **métrique de sélection**, légèrement optimiste : le rapport la présente comme telle, jamais comme une mesure sur un test caché. Les seuils et heuristiques de T-04 (`IMAGE_DAMAGE_MIN_CONFIDENCE`, `IMAGE_SEVERITY_AREA_BOUNDS`, `IMAGE_SEVERITY_FLOOR_BY_TYPE`, prompts CLIP) se règlent uniquement sur une partie de réglage de 10 % tirée de `0Train` avec une graine fixe, jamais sur `0Val`. La mesure finale du spécialiste image se fait sur le split caché du banc T-10 (AGENTS.md §2, point 7). Le notebook `training/yolo_vehide.ipynb` produit les métriques suivantes, à verser dans `results/` via HANDOFF.
 
-- **Détection YOLO** sur la validation VehiDE : mAP50 **par classe** (7 classes) et mAP50-95 global, taille des poids (< 25 Mo, exigée) et `weights_version`. Objectif indicatif : mAP50 global ≥ 0,30, sans gel ; une classe sous 0,10 est signalée dans le rapport.
-- **Repli CLIP** sur le même test : exactitude du type de dommage (top-1, sur l'étiquette majoritaire de l'image) et rappel « dommage présent ».
+- **Détection YOLO** sur la validation VehiDE (métrique de sélection, voir ci-dessus) : mAP50 **par classe** (7 classes) et mAP50-95 global, taille des poids (< 25 Mo, exigée) et `weights_version`. Objectif indicatif : mAP50 global ≥ 0,30, sans gel ; une classe sous 0,10 est signalée dans le rapport.
+- **Repli CLIP** sur la validation VehiDE (CLIP n'est ni entraîné ni réglé dessus) : exactitude du type de dommage (top-1, sur l'étiquette majoritaire de l'image) et rappel « dommage présent ».
 - **Kit** (3 SVG, étiquettes de `data/sample-claim/expected-evidence-store.json`) : exactitude de la zone (exacte, et au sens de T-06 avec au moins un mot significatif commun) et de la gravité, avec les vrais modèles. Ces valeurs sont rapportées, non gelées : il s'agit de dessins synthétiques hors de la distribution des photos.
-- **Robustesse** (perturbations T-10) : flou gaussien de rayon 1, 2 et 3 et réduction ×1/4 et ×1/8 sur les rendus du kit et sur 200 images du test VehiDE. Objectifs : taux de `low_quality` ≥ 95 % à partir du rayon 2 et dès que le petit côté est < 256 px ; faux `low_quality` sur les images propres ≤ 5 %.
+- **Robustesse** (perturbations T-10) : flou gaussien de rayon 1, 2 et 3 et réduction ×1/4 et ×1/8 sur les rendus du kit et sur 200 images de la validation VehiDE. Objectifs : taux de `low_quality` ≥ 95 % à partir du rayon 2 et dès que le petit côté est < 256 px ; faux `low_quality` sur les images propres ≤ 5 %.
 - **Invariance SVG** : 100 % de sorties identiques quand on modifie le texte (AC-6).
 - **Latence CPU** sur la machine locale (7,6 Go) : p50 et p95 par image avec les modèles chargés (objectif p95 ≤ 2 s), temps de chargement à froid, pic de RAM (objectif < 2,5 Go).
 

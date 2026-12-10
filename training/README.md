@@ -19,4 +19,4 @@ Si la session coupe, utilisez *Save Version*, ajoutez cette sortie en *Input* et
 
 - Ne commitez ni images, ni jeu de données, ni sorties de cellules. Videz les sorties avant chaque commit.
 - Aucun poids de 25 Mo ou plus. Le notebook s'arrête de lui-même si la limite est dépassée : passez alors à `yolo11n.pt`.
-- Les métriques publiées sont celles de la validation VehiDE. Elles ne remplacent pas le banc d'évaluation sur le split caché (`eval/`).
+- Les métriques publiées sont celles de la validation VehiDE, qui sert aussi à l'arrêt anticipé et au choix de `best.pt` : ce sont des métriques de **sélection**, légèrement optimistes. Elles ne remplacent pas le banc d'évaluation sur le split caché (`eval/`, T-10).
