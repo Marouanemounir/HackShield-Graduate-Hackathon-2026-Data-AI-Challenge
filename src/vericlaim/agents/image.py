@@ -102,12 +102,16 @@ class ModelUnavailableError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class Detection:
+    """One detected damage: canonical type, confidence and normalised xyxy box."""
+
     damage_type: str
     confidence: float
     box: tuple[float, float, float, float]
 
 
 class DamageDetector(Protocol):
+    """Port of the damage detector (YOLO in production, fakes in tests)."""
+
     @property
     def model_version(self) -> str: ...
 
@@ -115,6 +119,8 @@ class DamageDetector(Protocol):
 
 
 class ZeroShotClassifier(Protocol):
+    """Port of the zero-shot classifier: one probability per prompt, summing to one."""
+
     @property
     def model_version(self) -> str: ...
 
@@ -479,6 +485,7 @@ def _validate_probabilities(raw: Sequence[float], expected: int) -> list[float]:
 
 
 def _argmax(keys: Sequence[str], values: Sequence[float]) -> tuple[str, float]:
+    """Key of the highest value; the first one wins a tie."""
     best = 0
     for index, value in enumerate(values):
         if value > values[best]:
@@ -611,6 +618,8 @@ def _status(errors: Sequence[SpecialistError]) -> SpecialistStatus:
 
 
 class ImageSpecialist:
+    """SPEC-00 specialist: one ``ev-image-*`` evidence per usable image attachment."""
+
     name = "image"
 
     def __init__(

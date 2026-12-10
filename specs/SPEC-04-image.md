@@ -208,7 +208,7 @@ Notations :
 | AC-5 | Une pièce seule parmi : (a) *kit flou* ; (b) *damier petit* ; (c) PNG tronqué aux 20 premiers octets ; (d) texte brut nommé `.jpg` ; (e) SVG mal formé `<svg`; (f) SVG avec `<!DOCTYPE` et `<!ENTITY` | `run` | `low_quality`, aucune preuve, une erreur `low_quality` avec `source_ref` = chemin déclaré et préfixe `image_blurry: ` (a), `image_too_small: ` (b) ou `image_unreadable: ` (c–f). Les ports n'ont reçu aucun appel. | REQ-3, REQ-13 |
 | AC-6 | Copies de `damage-left-side.svg` : (a) `<title>`, `<desc>` et les deux `<text>` remplacés par `ZQX-SENTINEL-4410 pare-chocs arriere droit severe` ; (b) ajout d'un `aria-label` sentinelle ; (c) ajout de `<image href="file:///C:/Windows/win.ini">`. Le YOLO factice renvoie une détection **seulement** si le hash reçu est celui de l'original ; CLIP factice | `run` sur l'original puis sur chaque copie | Les hashes de pixels reçus sont identiques. `model_dump` sans `duration_ms` est identique à celui de l'original. La sentinelle n'apparaît nulle part dans le résultat sérialisé. Un espion sur `resvg_py.svg_to_bytes` montre que le XML transmis pour (c) ne contient plus ni `<image` ni `win.ini`. Contrôle : changer `fill="#dc4b4b"` en `fill="#3b7d3b"` change le hash reçu. | REQ-4 |
 | AC-7 | (a) Une image *damier net*, `detector=None` et CLIP factice favorisant `scratch` (dommage), `moderate` (gravité) et `capot` (zone) ; (b) deux images *damier net*, YOLO factice qui lève `ModelUnavailableError` à chaque appel, même CLIP ; (c) une image *damier net*, YOLO factice disponible | `run` | (a) et (b) : `ok`, `model="clip"`, `model_version="fake-clip-1"`, `damage_type="scratch"`, `severity="moderate"`, `zone="capot"`, `boxes=[]` sur chaque preuve. En (b), le détecteur n'est appelé qu'une seule fois pour les deux images. (c) : `model="yolo"` ; CLIP n'a reçu que les prompts de `IMAGE_ZONE_PROMPTS`. | REQ-6, REQ-7 |
-| AC-8 | *Damier net* ; (a) `detector=None, zero_shot=None` ; (b) YOLO factice disponible, `zero_shot=None` ; (c) en sous-processus : import du module, `default_detector(<chemin absent>)`, `default_detector(<fichier creux de 26 Mo>)`, puis `run` de `ImageSpecialist(detector=None, zero_shot=None)`, puis `run` de `ImageSpecialist()` avec `VERICLAIM_YOLO_WEIGHTS` vers un fichier absent et `open_clip` rendu non importable ; (d) `ImageSpecialist()` avec des doublures substituées à `default_detector` et `default_zero_shot` | `run` | (a) et (b) : `extraction_failed`, aucune preuve, une erreur `extraction_failed` `model_unavailable: ` par image exploitable, aucune exception. (c) : les deux appels `default_detector` retournent `None`, les deux `run` donnent `extraction_failed` (`model_unavailable`), et `torch`, `ultralytics`, `open_clip`, `litellm` et `vericlaim.llm` sont absents de `sys.modules`. | REQ-8, REQ-12 |
+| AC-8 | *Damier net* ; (a) `detector=None, zero_shot=None` ; (b) YOLO factice disponible, `zero_shot=None` ; (c) en sous-processus : import du module, `default_detector(<chemin absent>)`, `default_detector(<fichier creux de 26 Mo>)`, puis `run` de `ImageSpecialist(detector=None, zero_shot=None)`, puis `run` de `ImageSpecialist()` avec `VERICLAIM_YOLO_WEIGHTS` vers un fichier absent et `open_clip` rendu non importable ; (d) `ImageSpecialist()` avec des doublures substituées à `default_detector` et `default_zero_shot` | `run` | (a) et (b) : `extraction_failed`, aucune preuve, une erreur `extraction_failed` `model_unavailable: ` par image exploitable, aucune exception. (c) : les deux appels `default_detector` retournent `None`, les deux `run` donnent `extraction_failed` (`model_unavailable`), et `torch`, `ultralytics`, `open_clip`, `litellm` et `vericlaim.llm` sont absents de `sys.modules`. (d) : chaque fabrique est appelée une seule fois, le statut est `ok`, sans erreur, et l'unique preuve est `ev-image-a`, de type `dent`. | REQ-8, REQ-12 |
 | AC-9 | Deux images : *damier net* puis copie `photo-b.png`. Le port en défaut sur la première image : (a) YOLO factice qui lève `RuntimeError` ; (b) YOLO factice renvoyant une confiance `nan` ; (c) YOLO factice renvoyant une boîte `(0.6, 0.2, 0.4, 0.5)` ; (d) YOLO factice renvoyant le type `rouille` ; (e) CLIP factice renvoyant trop de probabilités | `run` | `extraction_failed`, aucune exception, une erreur `inference_failed: ` sur la première pièce, une preuve pour la seconde. (f) Trois pièces : image trop petite, image nette dont le YOLO factice lève une erreur, image nette analysée : `extraction_failed` (§3.6), les deux erreurs (`image_too_small`, `inference_failed`) et la preuve de la troisième. | REQ-9, REQ-13 |
 | AC-10 | Pièces dans cet ordre : `a/photo.png`, `b/photo.png`, `photo.jpg`, `Photo Été!.png`, `___.png`, puis un nom de 58 caractères `aaaa…a-b.png` (`a` × 47, `-`, `b` × 10) (toutes *damier net*), puis `a/photo.png` remplacée par le *damier petit* | Deux `run` par configuration | Identifiants `ev-image-photo-2`, `ev-image-photo-3`, `ev-image-photo-ete`, `ev-image-image` et `ev-image-` + `a` × 47 (troncature à 48 puis retrait du `-` final), plus `ev-image-photo` quand la première image est nette. Aucun doublon, motif respecté, deux exécutions identiques. Avec le *damier petit*, les cinq autres identifiants sont inchangés. | REQ-10, REQ-15 |
 | AC-11 | JPEG *damier net* 640×480 avec l'étiquette EXIF Orientation = 6 ; PNG RGBA 640×480 semi-transparent | `run` | Le YOLO factice a reçu une image `RGB` 480×640 pour le JPEG et une image `RGB` pour le PNG. `width=480` et `height=640` pour le JPEG. | REQ-14 |
@@ -241,20 +241,20 @@ Protocole et fuite : la validation officielle VehiDE (`0Val_via_annos.json`) ser
 
 | REQ | AC | Test (`tests/acceptance/test_image.py`) | Fichier de code | Statut |
 |---|---|---|---|---|
-| REQ-1, 5, 7, 11 | AC-1 | `test_ac1_kit_left_side_damage_evidence` | `src/vericlaim/agents/image.py` | RED (NotImplementedError) |
-| REQ-1, 3, 5 | AC-2 | `test_ac2_kit_clean_views_publish_none_severity` | idem | RED (NotImplementedError) |
-| REQ-5 | AC-3 | `test_ac3_severity_from_box_area_and_type_floor` | idem | RED (NotImplementedError) |
-| REQ-2, 13 | AC-4 | `test_ac4_no_image_is_invalid_input` | idem | RED (NotImplementedError) |
-| REQ-3, 13 | AC-5 | `test_ac5_unusable_image_is_low_quality_without_evidence` | idem | RED (NotImplementedError) |
-| REQ-4 | AC-6 | `test_ac6_svg_text_never_changes_output` | idem | RED (NotImplementedError) |
-| REQ-6, 7 | AC-7 | `test_ac7_clip_fallback_when_detector_missing` | idem | RED (NotImplementedError) |
-| REQ-8, 12 | AC-8 | `test_ac8_no_model_is_extraction_failed_without_heavy_imports`, `test_ac8_omitted_arguments_use_the_default_ports` | idem | RED (NotImplementedError) |
-| REQ-9, 13 | AC-9 | `test_ac9_model_failure_is_isolated_per_image`, `test_ac9_quality_error_does_not_hide_inference_failure` | idem | RED (NotImplementedError) |
-| REQ-10, 15 | AC-10 | `test_ac10_ids_are_deterministic_and_collision_free` | idem | RED (NotImplementedError) |
-| REQ-14 | AC-11 | `test_ac11_exif_orientation_and_rgb` | idem | RED (NotImplementedError) |
-| REQ-11 | AC-12 | `test_ac12_weights_version_is_sha256_prefix` | idem | RED (NotImplementedError) |
-| REQ-1, 7 | AC-13 | `test_ac13_zone_feeds_consistency_auditor` | idem | RED (NotImplementedError) |
-| REQ-6, 11 | AC-14 | `test_ac14_clip_fallback_without_damage` | idem | RED (NotImplementedError) |
+| REQ-1, 5, 7, 11 | AC-1 | `test_ac1_kit_left_side_damage_evidence` | `src/vericlaim/agents/image.py` | GREEN |
+| REQ-1, 3, 5 | AC-2 | `test_ac2_kit_clean_views_publish_none_severity` | idem | GREEN |
+| REQ-5 | AC-3 | `test_ac3_severity_from_box_area_and_type_floor` | idem | GREEN |
+| REQ-2, 13 | AC-4 | `test_ac4_no_image_is_invalid_input` | idem | GREEN |
+| REQ-3, 13 | AC-5 | `test_ac5_unusable_image_is_low_quality_without_evidence` | idem | GREEN |
+| REQ-4 | AC-6 | `test_ac6_svg_text_never_changes_output` | idem | GREEN |
+| REQ-6, 7 | AC-7 | `test_ac7_clip_fallback_when_detector_missing` | idem | GREEN |
+| REQ-8, 12 | AC-8 | `test_ac8_no_model_is_extraction_failed_without_heavy_imports`, `test_ac8_omitted_arguments_use_the_default_ports` | idem | GREEN |
+| REQ-9, 13 | AC-9 | `test_ac9_model_failure_is_isolated_per_image`, `test_ac9_quality_error_does_not_hide_inference_failure` | idem | GREEN |
+| REQ-10, 15 | AC-10 | `test_ac10_ids_are_deterministic_and_collision_free` | idem | GREEN |
+| REQ-14 | AC-11 | `test_ac11_exif_orientation_and_rgb` | idem | GREEN |
+| REQ-11 | AC-12 | `test_ac12_weights_version_is_sha256_prefix` | idem | GREEN |
+| REQ-1, 7 | AC-13 | `test_ac13_zone_feeds_consistency_auditor` | idem | GREEN |
+| REQ-6, 11 | AC-14 | `test_ac14_clip_fallback_without_damage` | idem | GREEN |
 
 ## 9. Questions ouvertes
 
