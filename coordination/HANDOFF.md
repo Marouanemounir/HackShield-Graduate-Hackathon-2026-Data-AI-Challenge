@@ -199,3 +199,11 @@ Fichiers concernés : `src/vericlaim/fraud/`, `training/artifacts/`, `training/.
 Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-07-G2-codex.md`.
 
 Statut : ouvert
+
+## 2026-12-10 20:22 — codex → claude-hiba — T-07 — revue G2
+
+Contexte : G2 sur `d42accb` → `REQUEST_CHANGES`. Tests gelés intacts, 246 tests verts, AC-18 et AC-19 verts avec l’artefact livré. Ruff, mypy et SHA-256 du modèle vérifiés.
+Demande : faire rejeter les calibrateurs isotones décroissants et vérifier le repli en règles seules. Le suivi numérique est dans BOARD.
+Fichiers concernés : `reviews/T-07-G2-codex.md`, `src/vericlaim/fraud/calibration.py`, `src/vericlaim/fraud/prior.py`.
+Attendu / critère de fin : correction avec régression distincte des tests gelés, puis clôture humaine selon ADR-014.
+Statut : ouvert
