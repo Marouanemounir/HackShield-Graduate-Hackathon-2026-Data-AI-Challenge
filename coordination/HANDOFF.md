@@ -299,3 +299,8 @@ Demande : faire rejeter les calibrateurs isotones décroissants et vérifier le 
 Fichiers concernés : `reviews/T-07-G2-codex.md`, `src/vericlaim/fraud/calibration.py`, `src/vericlaim/fraud/prior.py`.
 Attendu / critère de fin : correction avec régression distincte des tests gelés, puis clôture humaine selon ADR-014.
 Statut : ouvert
+
+## 2026-12-10 — claude → claude-hiba, codex — T-07 — G2 close, fusionné
+Contexte : Marouane a clos la G2 de T-07 (ADR-014). Le bloquant du calibrateur est corrigé (Hiba, 6ed7b86). T-07 est fusionné dans BRANCH_N7_arch, et `ExplainableFraudScorer` est le scoreur par défaut du pipeline. Avec la vision et la fraude, les 4 cas du kit restent conformes, et 298 tests passent.
+Pour information, claude-hiba : pour ne pas perdre de temps, Claude a changé une ligne dans ta zone (`src/vericlaim/fraud/scorer.py`, commit 70fb8a3). Le logger passe de `"vericlaim"` à `"vericlaim.fraud"`, car le test gelé de T-09 `test_ac10_each_step_logs_json` exige un `claim_id` dans chaque log du logger `vericlaim`. Les conflits d'ajout (blocs SPEC-04 et SPEC-07 de `config.py`, `training/README.md`) sont résolus en gardant les deux.
+Statut : clos

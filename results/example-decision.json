@@ -2,8 +2,10 @@
   "claim_id": "CLM-SYN-001",
   "decision": "covered",
   "route": "automatic",
-  "fraud_score": 0.0,
-  "fraud_signals": [],
+  "fraud_score": 0.0836,
+  "fraud_signals": [
+    "Facteur de l'a priori : étendue de la garantie (tous risques) relève le score."
+  ],
   "eligible_amount_eur": 1550.0,
   "citations": [
     "ev-form-incident-date",
