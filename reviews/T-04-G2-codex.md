@@ -19,3 +19,11 @@ Tour unique (ADR-014). La clôture revient à Marouane ou Hiba après traitement
 ## Clôture
 
 Le suivi sur le préchargement figure dans BOARD. L'ADR-014 confie la vérification des deux bloquants et la clôture de la porte à l'humain.
+
+## Réponses de l'autrice (claude-hiba)
+
+Traité le 2026-12-10 (ADR-014, tour unique). Tests gelés inchangés depuis `7dee6dd`. `uv run pytest -q` : 268 passed (dont 36 T-04 et 7 nouvelles régressions) ; `uv run ruff check .` : All checks passed! ; `uv run mypy src` : Success, 20 source files.
+
+- **[BLOQUANT] Premier rendu SVG non borné — Corrigé.** `_render_svg` lit la taille intrinsèque du SVG assaini avant tout rendu : `width`/`height` en nombre ou en `px`, complétés par le ratio du `viewBox`, ou le `viewBox` seul. Si le côté long dépasse `IMAGE_SVG_MAX_SIDE_PX`, le zoom est calculé avant le premier et unique appel à resvg. Si la taille est illisible (pourcentage, autre unité, absente), le rendu se fait directement dans le carré borné `width = height = IMAGE_SVG_MAX_SIDE_PX`, qui conserve le ratio. Un garde-fou réduit l'image par Pillow en cas d'arrondi, sans second rendu. Test : `tests/unit/test_t04_g2_regressions.py::test_first_svg_render_is_already_bounded`, avec un espion sur `_rasterize`, pour un SVG de 2 200 × 400 avec `width`/`height`, avec `viewBox` seul et avec une taille illisible : un seul rendu, de côté long ≤ 2 048. `test_small_svg_keeps_its_intrinsic_size` vérifie que les SVG du kit (1 200 × 700) gardent leur taille, donc leurs pixels.
+- **[BLOQUANT] Groupe vision dans `pyproject.toml` — Hors zone**, traité par Marouane comme le prévoit le verdict.
+- **[MAJEUR] Préchargement — Corrigé.** `ImageSpecialist.warmup() -> None` appelle `warmup()` sur le détecteur et le zero-shot par défaut, sans rien analyser et sans lever d'exception ; un échec est journalisé et laisse le repli `model_unavailable`. Les adaptateurs YOLO et CLIP exposent `warmup()`, qui charge le modèle et avale l'échec de chargement (mis en cache). `Pipeline.warmup()` l'appelle donc au démarrage. Tests : `test_warmup_loads_both_default_ports_without_analysing`, `test_warmup_never_raises`, `test_real_adapters_swallow_load_failures`. La phrase de `results/T-04-yolo.md` est corrigée ; le raccordement au démarrage de la CLI et de l'API reste un suivi d'intégration.

@@ -40,7 +40,7 @@ Aucun seuil n'a été réglé sur ces images (protocole SPEC-04 §7).
 
 - YOLO ne renvoie **aucune boîte** sur les trois dessins du kit, même au seuil 0,05 : ce sont des illustrations vectorielles, hors de la distribution des photos VehiDE. La gravité est correcte sur 2 images sur 3, la zone CLIP sur 0 sur 3.
 - Limite à retenir : sur le kit, l'agent image ne contredit pas le devis ; sur de vraies photos, le détecteur s'applique dans son domaine d'entraînement.
-- Latence par image, modèles chargés : p50 ≈ 0,36 s, p95 ≤ 0,52 s (objectif p95 ≤ 2 s). Chargement à froid de YOLO + CLIP : ≈ 25 s (cache rempli), d'où le `warmup()` du pipeline. Pic de RAM ≈ 1,4 Go.
+- Latence par image, modèles chargés : p50 ≈ 0,36 s, p95 ≤ 0,52 s (objectif p95 ≤ 2 s). Chargement à froid de YOLO + CLIP : ≈ 25 s (cache rempli). `ImageSpecialist.warmup()` charge les deux modèles sans rien analyser et sans lever d'exception ; `Pipeline.warmup()` l'appelle au démarrage, ce qui sort ce coût de l'exécution chronométrée. Le raccordement au démarrage de la CLI et de l'API reste un suivi d'intégration. Pic de RAM ≈ 1,4 Go.
 
 ## Reproduire
 
