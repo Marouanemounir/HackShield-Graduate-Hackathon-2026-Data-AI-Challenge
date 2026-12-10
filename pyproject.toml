@@ -5,9 +5,13 @@ description = "VeriClaim — explainable and traceable auto-claim triage (HackSh
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "lightgbm>=4.7.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
     "pydantic>=2.9",
     "pypdf>=7.3.1",
     "rank-bm25>=0.2.2",
+    "resvg-py>=0.5.0",
 ]
 
 [dependency-groups]
@@ -17,6 +21,13 @@ dev = [
     "jsonschema>=4.23",
     "ruff>=0.8",
     "mypy>=1.13",
+]
+training = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.10.0",
+    "shap>=0.54.1",
 ]
 
 [build-system]
@@ -47,5 +58,7 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["rank_bm25"]
+# Untyped third-party modules. ultralytics and open_clip are optional (T-04, installed by hand
+# with `uv pip install ultralytics open-clip-torch`): the image agent loads them lazily.
+module = ["rank_bm25", "resvg_py", "lightgbm", "lightgbm.*", "ultralytics", "open_clip"]
 ignore_missing_imports = true
