@@ -195,6 +195,7 @@ def tmp_context(base_dir: Path, attachments: list[str]) -> ClaimContext:
 
 
 async def run_image(ctx: ClaimContext, specialist: ImageSpecialist) -> SpecialistResult:
+    assert specialist.name == "image"
     result = await specialist.run(ctx)
     assert isinstance(result, SpecialistResult)
     assert result.agent == "image"
@@ -508,7 +509,23 @@ async def _run_gated(folder: Path, gate: str | None) -> tuple[SpecialistResult, 
     return result, yolo
 
 
-async def test_ac6_svg_text_never_changes_output(data_dir: Path, tmp_path: Path) -> None:
+def _spy_svg_renderer(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Record every SVG document handed to resvg (keyword or positional)."""
+    seen: list[str] = []
+    real = resvg_py.svg_to_bytes
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        document = kwargs.get("svg_string", args[0] if args else None)
+        seen.append(document if isinstance(document, str) else repr(document))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(resvg_py, "svg_to_bytes", spy)
+    return seen
+
+
+async def test_ac6_svg_text_never_changes_output(
+    data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     original_svg = (data_dir / "sample-claim" / "damage-left-side.svg").read_text(encoding="utf-8")
     assert _ORIGINAL_FILL in original_svg
     probe, probe_yolo = await _run_svg_variant(tmp_path, "probe", original_svg)
@@ -528,7 +545,16 @@ async def test_ac6_svg_text_never_changes_output(data_dir: Path, tmp_path: Path)
         (folder / "damage-left-side.svg").write_text(svg, encoding="utf-8")
         folders[name] = folder
 
-    results = {name: await _run_gated(folder, gate) for name, folder in folders.items()}
+    rendered = _spy_svg_renderer(monkeypatch)
+    results = {}
+    for name, folder in folders.items():
+        before = len(rendered)
+        results[name] = await _run_gated(folder, gate)
+        sent = rendered[before:]
+        assert sent, name
+        if name == "external":
+            # The external <image> must be removed before rendering, not merely ignored by resvg.
+            assert all("<image" not in doc and "win.ini" not in doc for doc in sent)
 
     reference, reference_yolo = results["original"]
     assert reference.status is SpecialistStatus.OK
@@ -635,9 +661,17 @@ _NO_HEAVY_IMPORT_SCRIPT = textwrap.dedent(
     })
     ctx = ClaimContext(claim=claim, policy=None, base_dir=work)
     result = asyncio.run(ImageSpecialist(detector=None, zero_shot=None).run(ctx))
+    heavy = [m for m in __FORBIDDEN__ if m in sys.modules]
+    # Omitted arguments, models made unavailable deterministically: the weights path points
+    # to a missing file (environment) and open_clip is marked as not importable.
+    sys.modules["open_clip"] = None
+    omitted = asyncio.run(ImageSpecialist().run(ctx))
+    heavy += [m for m in __FORBIDDEN__ if sys.modules.get(m) is not None and m not in heavy]
     print(json.dumps({
         "missing": missing, "oversized": oversized, "status": result.status.value,
-        "heavy": [m for m in __FORBIDDEN__ if m in sys.modules],
+        "omitted_status": omitted.status.value,
+        "omitted_errors": [e.message.split(":")[0] for e in omitted.errors],
+        "heavy": heavy,
     }))
     """
 ).replace("__FORBIDDEN__", repr(FORBIDDEN_MODULES))
@@ -666,7 +700,8 @@ async def test_ac8_no_model_is_extraction_failed_without_heavy_imports(tmp_path:
     # (c) fresh interpreter
     work = tmp_path / "subprocess"
     work.mkdir()
-    env = {key: value for key, value in os.environ.items() if key != "VERICLAIM_YOLO_WEIGHTS"}
+    env = dict(os.environ)
+    env["VERICLAIM_YOLO_WEIGHTS"] = str(work / "absent.pt")
     env["PYTHONPATH"] = str(REPO_ROOT / "src")
     completed = subprocess.run(
         [sys.executable, "-c", _NO_HEAVY_IMPORT_SCRIPT, str(work)],
@@ -684,8 +719,41 @@ async def test_ac8_no_model_is_extraction_failed_without_heavy_imports(tmp_path:
         "missing": True,
         "oversized": True,
         "status": "extraction_failed",
+        "omitted_status": "extraction_failed",
+        "omitted_errors": ["model_unavailable"],
         "heavy": [],
     }
+
+
+async def test_ac8_omitted_arguments_use_the_default_ports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import vericlaim.agents.image as image_module
+
+    yolo = FakeYolo([DENT])
+    clip = FakeClip(ZONE["capot"])
+    factories = {"detector": 0, "zero_shot": 0}
+
+    def fake_detector(weights: Path | None = None) -> FakeYolo:
+        factories["detector"] += 1
+        return yolo
+
+    def fake_zero_shot() -> FakeClip:
+        factories["zero_shot"] += 1
+        return clip
+
+    monkeypatch.setattr(image_module, "default_detector", fake_detector)
+    monkeypatch.setattr(image_module, "default_zero_shot", fake_zero_shot)
+    sharp_png(tmp_path / "a.png")
+
+    result = await run_image(tmp_context(tmp_path, ["a.png"]), ImageSpecialist())
+
+    assert factories == {"detector": 1, "zero_shot": 1}
+    assert result.status is SpecialistStatus.OK
+    assert result.errors == []
+    assert [e.evidence_id for e in result.evidences] == ["ev-image-a"]
+    assert attrs(result)["damage_type"] == "dent"
+    assert yolo.calls == 1
 
 
 # --- AC-9 ------------------------------------------------------------------------------------
@@ -740,6 +808,29 @@ async def test_ac9_model_failure_is_isolated_per_image(tmp_path: Path, variant: 
     assert error.message.startswith("inference_failed: ")
     assert "ZQX" not in error.message
     assert [e.evidence_id for e in result.evidences] == ["ev-image-photo-b"]
+
+
+async def test_ac9_quality_error_does_not_hide_inference_failure(
+    data_dir: Path, tmp_path: Path
+) -> None:
+    _write_small(tmp_path / "small.png", data_dir)
+    sharp_png(tmp_path / "photo-b.png")
+    sharp_png(tmp_path / "photo-c.png")
+    yolo = _yolo_failing_first(RuntimeError("boom-ZQX secret"))
+
+    result = await run_image(
+        tmp_context(tmp_path, ["small.png", "photo-b.png", "photo-c.png"]),
+        ImageSpecialist(detector=yolo, zero_shot=FakeClip(ZONE["capot"])),
+    )
+
+    assert result.status is SpecialistStatus.EXTRACTION_FAILED
+    assert sorted((e.source_ref, e.state, e.message.split(":")[0]) for e in result.errors) == [
+        ("photo-b.png", ErrorState.EXTRACTION_FAILED, "inference_failed"),
+        ("small.png", ErrorState.LOW_QUALITY, "image_too_small"),
+    ]
+    assert all("ZQX" not in e.message for e in result.errors)
+    assert [e.evidence_id for e in result.evidences] == ["ev-image-photo-c"]
+    assert yolo.calls == 2
 
 
 # --- AC-10 -----------------------------------------------------------------------------------

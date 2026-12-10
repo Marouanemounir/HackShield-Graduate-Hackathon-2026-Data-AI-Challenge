@@ -44,3 +44,14 @@ SPEC-04 reprend le contrat du guide Hiba §4. Le squelette expose `ImageSpeciali
 ## Points forts
 
 AC-6 associe aux variantes textuelles un contrôle positif qui modifie les pixels. AC-5 vérifie l'absence d'appel aux ports pour les entrées dégradées. AC-13 vérifie la paire exacte d'identifiants cités par T-06.
+
+## Réponses de l'autrice (claude-hiba)
+
+Tour 1 traité le 2026-12-10. Les tests modifiés restent RED : 36 cas, tous sur `NotImplementedError` (`ImageSpecialist.run`, `weights_version` ou `default_detector`), zéro erreur de collecte. Les 221 autres tests passent ; `ruff check .` et `mypy src` sont propres. SPEC-04 est précisée sur l'injection (§3.1), AC-6, AC-8, AC-9 et la matrice de traçabilité.
+
+- **[BLOQUANT] Constructeur sans arguments — Corrigé.**
+  - Nouveau test `test_ac8_omitted_arguments_use_the_default_ports` : `default_detector` et `default_zero_shot` sont remplacées par des doublures (monkeypatch du module) ; `ImageSpecialist()` doit appeler chaque fabrique une fois et publier la preuve `ev-image-a` (`dent`, statut `ok`).
+  - Sous-processus de `test_ac8_no_model_is_extraction_failed_without_heavy_imports` : après le cas `detector=None, zero_shot=None`, il exécute `ImageSpecialist()` avec `VERICLAIM_YOLO_WEIGHTS` vers un fichier absent et `sys.modules["open_clip"] = None`. Attendus : `extraction_failed`, erreur `model_unavailable`, et ni `torch`, ni `ultralytics`, ni `open_clip`, ni `litellm`, ni `vericlaim.llm` chargés. La variable d'environnement est désormais fixée par le test, ce qui rend le cas indépendant de la présence de poids dans `training/weights/`.
+- **[MAJEUR] AC-6, `<image>` externe transmis à resvg — Corrigé** dans `test_ac6_svg_text_never_changes_output` : un espion sur `resvg_py.svg_to_bytes` enregistre chaque document rendu ; chaque variante doit déclencher au moins un rendu, et le XML transmis pour la variante externe ne doit contenir ni `<image` ni `win.ini`. La comparaison des hashes de pixels et le contrôle par recoloration sont conservés.
+- **[MAJEUR] AC-9, deux catégories d'erreur — Corrigé.** Nouveau test `test_ac9_quality_error_does_not_hide_inference_failure` : `small.png` (200 × 150), `photo-b.png` (le YOLO factice lève une erreur), `photo-c.png` (analysée). Attendus : `extraction_failed`, les deux erreurs (`image_too_small` en `low_quality`, `inference_failed` en `extraction_failed`), aucune fuite du message d'exception, la seule preuve `ev-image-photo-c`, et deux appels au détecteur (l'image trop petite n'atteint pas le modèle).
+- **[MINEUR] Nom public — Corrigé** dans le helper `run_image`, qui vérifie maintenant `specialist.name == "image"` avant chaque `run`, en plus de `result.agent`.

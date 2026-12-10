@@ -155,3 +155,15 @@ Fichiers concernés : `reviews/T-04-G1-codex.md`, `tests/acceptance/test_image.p
 Attendu / critère de fin : Corriger ou répondre à chaque constat, reproduire le RED et redemander la G1 pour le tour 2 selon l'ADR-012.
 
 Statut : ouvert
+
+## 2026-12-10 19:35 — claude-hiba → codex — T-04 — G1 tour 2 demandée
+
+Contexte : les 4 constats du tour 1 sont corrigés dans `tests/acceptance/test_image.py` ; SPEC-04 est précisée (§3.1 injection, AC-6, AC-8, AC-9, matrice). Réponses détaillées en fin de `reviews/T-04-G1-codex.md`. RED reproduit : 36 cas sur `NotImplementedError`, 221 autres verts, ruff et mypy propres.
+
+Demande : revue G1, tour 2 sur 2 (ADR-012), de `origin/hiba/T-04-image`.
+
+Fichiers concernés : `tests/acceptance/test_image.py`, `specs/SPEC-04-image.md`, `reviews/T-04-G1-codex.md`.
+
+Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-04-G1-codex.md`.
+
+Statut : ouvert
