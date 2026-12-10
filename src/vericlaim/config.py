@@ -166,3 +166,122 @@ INJECTION_PATTERNS: Final[tuple[str, ...]] = (
     # Conversation role markers at the start of a line.
     r"(?i)^\s*(?:system|assistant)\s*:",
 )
+
+# --- SPEC-04 Image agent ---------------------------------------------------------------
+
+#: Smallest accepted image side, in pixels.
+IMAGE_MIN_SIDE_PX: Final[int] = 256
+
+#: Longest side kept before the Laplacian sharpness measure.
+IMAGE_SHARPNESS_LONG_SIDE_PX: Final[int] = 1024
+
+#: Minimal population variance of the 4-neighbour Laplacian (SPEC-04 §3.2).
+IMAGE_MIN_SHARPNESS: Final[float] = 100.0
+
+#: Longest side of a rasterised SVG, in pixels.
+IMAGE_SVG_MAX_SIDE_PX: Final[int] = 2048
+
+#: SVG elements removed, with their content, before rendering (tspan/textPath go with text).
+IMAGE_SVG_STRIPPED_TAGS: Final[frozenset[str]] = frozenset(
+    {"title", "desc", "text", "metadata", "script", "foreignObject"}
+)
+
+#: Default YOLO weights, overridable through the environment variable below.
+IMAGE_YOLO_WEIGHTS_PATH: Final[str] = "training/weights/yolo-vehide.pt"
+IMAGE_YOLO_WEIGHTS_ENV: Final[str] = "VERICLAIM_YOLO_WEIGHTS"
+
+#: Largest accepted weights file, in megabytes (ADR-010).
+IMAGE_YOLO_MAX_WEIGHTS_MB: Final[float] = 25.0
+
+#: YOLO inference size and floor of the boxes returned by the adapter.
+IMAGE_YOLO_IMGSZ: Final[int] = 640
+IMAGE_YOLO_RAW_CONFIDENCE: Final[float] = 0.05
+
+#: Minimal confidence for a damage to be kept (YOLO and CLIP fallback).
+IMAGE_DAMAGE_MIN_CONFIDENCE: Final[float] = 0.25
+
+#: Zero-shot model.
+IMAGE_CLIP_MODEL: Final[str] = "ViT-B-32"
+IMAGE_CLIP_PRETRAINED: Final[str] = "laion2b_s34b_b79k"
+
+#: VehiDE classes mapped to canonical damage codes.
+IMAGE_VEHIDE_CLASSES: Final[dict[str, str]] = {
+    "mop_lom": "dent",
+    "tray_son": "scratch",
+    "rach": "tear",
+    "thung": "puncture",
+    "vo_kinh": "broken_glass",
+    "be_den": "broken_lamp",
+    "mat_bo_phan": "missing_part",
+}
+IMAGE_DAMAGE_TYPES: Final[tuple[str, ...]] = tuple(IMAGE_VEHIDE_CLASSES.values())
+IMAGE_DAMAGE_LABELS_FR: Final[dict[str, str]] = {
+    "dent": "bosse",
+    "scratch": "rayure",
+    "tear": "déchirure",
+    "puncture": "perforation",
+    "broken_glass": "vitre brisée",
+    "broken_lamp": "feu cassé",
+    "missing_part": "pièce manquante",
+}
+IMAGE_SEVERITY_LABELS_FR: Final[dict[str, str]] = {
+    "minor": "léger",
+    "moderate": "modéré",
+    "severe": "important",
+}
+
+#: Relative box area below which a damage is minor / moderate (heuristic, tuned on tuning split).
+IMAGE_SEVERITY_AREA_BOUNDS: Final[tuple[float, float]] = (0.01, 0.15)
+
+#: Minimal severity implied by a damage type.
+IMAGE_SEVERITY_FLOOR_BY_TYPE: Final[dict[str, str]] = {
+    "broken_glass": "moderate",
+    "missing_part": "moderate",
+    "tear": "moderate",
+    "puncture": "moderate",
+}
+
+#: CLIP fallback prompts, in key order (heuristics, tuned on the tuning split).
+IMAGE_CLIP_DAMAGE_PROMPTS: Final[dict[str, str]] = {
+    "none": "a photo of an undamaged car",
+    "dent": "a photo of a car with a dent",
+    "scratch": "a photo of a car with a scratch",
+    "tear": "a photo of a car with a torn body panel",
+    "puncture": "a photo of a car with a hole in the body",
+    "broken_glass": "a photo of a car with broken glass",
+    "broken_lamp": "a photo of a car with a broken lamp",
+    "missing_part": "a photo of a car with a missing part",
+}
+IMAGE_CLIP_SEVERITY_PROMPTS: Final[dict[str, str]] = {
+    "minor": "a photo of a car with minor damage",
+    "moderate": "a photo of a car with moderate damage",
+    "severe": "a photo of a car with severe damage",
+}
+
+#: Vehicle zones (normalised French keys) and their zero-shot prompts.
+IMAGE_ZONE_PROMPTS: Final[dict[str, str]] = {
+    "pare-chocs avant": "a photo of the front bumper of a car",
+    "pare-chocs arriere": "a photo of the rear bumper of a car",
+    "capot": "a photo of the hood of a car",
+    "coffre": "a photo of the trunk of a car",
+    "pare-brise": "a photo of the windshield of a car",
+    "toit": "a photo of the roof of a car",
+    "aile avant gauche": "a photo of the front left fender of a car",
+    "aile avant droite": "a photo of the front right fender of a car",
+    "aile arriere gauche": "a photo of the rear left fender of a car",
+    "aile arriere droite": "a photo of the rear right fender of a car",
+    "portiere avant gauche": "a photo of the front left door of a car",
+    "portiere avant droite": "a photo of the front right door of a car",
+    "portiere arriere gauche": "a photo of the rear left door of a car",
+    "portiere arriere droite": "a photo of the rear right door of a car",
+    "phare avant": "a photo of the headlight of a car",
+    "feu arriere": "a photo of the rear light of a car",
+    "retroviseur": "a photo of the side mirror of a car",
+    "roue": "a photo of the wheel of a car",
+}
+
+#: Decimals kept for published confidences and measures.
+IMAGE_CONFIDENCE_DECIMALS: Final[int] = 4
+
+#: Longest evidence-id slug.
+IMAGE_SLUG_MAX_LENGTH: Final[int] = 48
