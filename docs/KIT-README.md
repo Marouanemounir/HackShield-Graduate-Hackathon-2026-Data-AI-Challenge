@@ -6,14 +6,14 @@ Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre re
 
 ## Demarrage rapide
 
-1. Lire [BRIEF.md](BRIEF.md), puis choisir un niveau d'ambition.
-2. Prendre connaissance du contrat [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json).
-3. Executer la chaine sur [data/sample-claim](data/sample-claim/).
-4. Mesurer le resultat avec [EVALUATION.md](EVALUATION.md).
-5. Pour noter les equipes, suivre [EVALUATOR_GUIDE.md](EVALUATOR_GUIDE.md).
-6. Completer [SUBMISSION.md](SUBMISSION.md) avant la soutenance.
-7. Pour le workflow des branches et les acces directs, suivre [COLLABORATION.md](COLLABORATION.md).
-8. Pour les resultats et metriques a fournir, suivre [RESULTS_EXPECTATIONS.md](RESULTS_EXPECTATIONS.md).
+1. Lire [BRIEF.md](../BRIEF.md), puis choisir un niveau d'ambition.
+2. Prendre connaissance du contrat [contracts/evidence-store.schema.json](../contracts/evidence-store.schema.json).
+3. Executer la chaine sur [data/sample-claim](../data/sample-claim/).
+4. Mesurer le resultat avec [EVALUATION.md](../EVALUATION.md).
+5. Pour noter les equipes, suivre [EVALUATOR_GUIDE.md](../EVALUATOR_GUIDE.md).
+6. Completer [SUBMISSION.md](../SUBMISSION.md) avant la soutenance.
+7. Pour le workflow des branches et les acces directs, suivre [COLLABORATION.md](../COLLABORATION.md).
+8. Pour les resultats et metriques a fournir, suivre [RESULTS_EXPECTATIONS.md](../RESULTS_EXPECTATIONS.md).
 
 ## Travail demande aux equipes
 
@@ -31,15 +31,15 @@ Le prototype doit au minimum :
 - fournir une demonstration, des tests et des mesures ;
 - documenter les choix techniques, les limites, la latence et le cout estime.
 
-Les equipes peuvent choisir le niveau de base, intermediaire ou avance decrit dans [BRIEF.md](BRIEF.md). Elles doivent privilegier une chaine complete et mesuree plutot qu'une couverture superficielle de toutes les modalites.
+Les equipes peuvent choisir le niveau de base, intermediaire ou avance decrit dans [BRIEF.md](../BRIEF.md). Elles doivent privilegier une chaine complete et mesuree plutot qu'une couverture superficielle de toutes les modalites.
 
 ## Dataset principal recommande
 
-Le projet recommande **VehiDE** pour l'analyse des dommages automobiles. Il contient environ 13 945 photos haute resolution et plus de 32 000 instances annotees. La page du dataset indique une licence Apache 2.0. Les instructions de telechargement reproductibles sont dans [data/vehide/README.md](data/vehide/README.md).
+Le projet recommande **VehiDE** pour l'analyse des dommages automobiles. Il contient environ 13 945 photos haute resolution et plus de 32 000 instances annotees. La page du dataset indique une licence Apache 2.0. Les instructions de telechargement reproductibles sont dans [data/vehide/README.md](../data/vehide/README.md).
 
 Les images ne sont pas incluses dans GitHub en raison de leur taille ; chaque equipe les telecharge localement.
 
-Le pack de cas synthetiques inclut aussi des declarations, polices, clauses de contrat et resultats attendus pour tester le flux complet : [data/synthetic-dataset/README.md](data/synthetic-dataset/README.md).
+Le pack de cas synthetiques inclut aussi des declarations, polices, clauses de contrat et resultats attendus pour tester le flux complet : [data/synthetic-dataset/README.md](../data/synthetic-dataset/README.md).
 
 
 
