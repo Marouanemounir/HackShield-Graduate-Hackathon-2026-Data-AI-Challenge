@@ -6,6 +6,7 @@ go through the owning spec and its tests.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Final
 
 # --- SPEC-01 Ingestion -----------------------------------------------------------------
@@ -160,3 +161,47 @@ INJECTION_PATTERNS: Final[tuple[str, ...]] = (
     # Conversation role markers at the start of a line.
     r"(?i)^\s*(?:system|assistant)\s*:",
 )
+
+# --- SPEC-11 API -------------------------------------------------------------------------
+
+#: Repository root, derived from this file (never from the current working directory).
+REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
+
+#: Where submitted claims are stored, one sub-directory per claim (ignored by Git).
+API_RUNS_DIR: Final[Path] = REPO_ROOT / ".runs"
+
+#: Synthetic policies and contract served by the API (synthetic data only).
+API_POLICIES_PATH: Final[Path] = REPO_ROOT / "data" / "synthetic-dataset" / "policies.json"
+API_CONTRACT_PATH: Final[Path] = (
+    REPO_ROOT / "data" / "synthetic-dataset" / "contracts" / "auto-policy-synthetic.md"
+)
+
+#: Upper bound of one attachment, in bytes (10 MiB).
+API_MAX_ATTACHMENT_BYTES: Final[int] = 10 * 1024 * 1024
+
+#: Maximum number of attachments per submission.
+API_MAX_ATTACHMENTS: Final[int] = 10
+
+#: Upper bound of the JSON ``form`` field, in UTF-8 bytes (64 KiB).
+API_MAX_FORM_BYTES: Final[int] = 64 * 1024
+
+#: Longest stored attachment name, extension included.
+API_MAX_FILENAME_LENGTH: Final[int] = 80
+
+#: Accepted attachment extensions (no audio: there is no audio specialist).
+API_ALLOWED_EXTENSIONS: Final[frozenset[str]] = frozenset(
+    {".svg", ".png", ".jpg", ".jpeg", ".webp", ".pdf", ".txt", ".md"}
+)
+
+#: Safe claim identifier, also used as a directory name: no separator, no dot, bounded.
+API_CLAIM_ID_PATTERN: Final[str] = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+
+#: Declared (unauthenticated) reviewer name.
+API_REVIEWER_PATTERN: Final[str] = r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$"
+
+#: Bounds of a human review rationale, in characters.
+API_REVIEW_RATIONALE_MIN: Final[int] = 10
+API_REVIEW_RATIONALE_MAX: Final[int] = 2000
+
+#: Maximum citations in one human review.
+API_REVIEW_MAX_CITATIONS: Final[int] = 20

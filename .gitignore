@@ -25,3 +25,5 @@ eval/hidden/
 !models/*.pt
 mlruns/
 .cache/
+# Dossiers soumis à l'API (T-11) : données locales, jamais versionnées
+.runs/
