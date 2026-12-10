@@ -1,75 +1,114 @@
-# VeriClaim Hackathon
+# VeriClaim — équipe N7_arch
 
-VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
+Prototype de **tri explicable et traçable des sinistres automobiles** (HackShield Graduate Hackathon 2026, sujet VeriClaim). Le système prend un dossier de sinistre (formulaire, photos, devis PDF, contrat) et produit :
 
-Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre recommande, les contrats d'echange, un dossier de demonstration et la grille d'evaluation.
+- une décision de couverture : `covered`, `not_covered` ou `undetermined` ;
+- une route : `automatic`, `human_review` ou `fraud_review` ;
+- un niveau de risque de fraude **présenté comme un signal, jamais comme une preuve** ;
+- des citations vérifiables (identifiants de preuves et de clauses) ;
+- une lettre au client.
 
-## Demarrage rapide
+Équipe : Marouane Mounir, Hiba Ouafi. Le sujet et les consignes du kit d'origine sont dans [docs/KIT-README.md](docs/KIT-README.md).
 
-1. Lire [BRIEF.md](BRIEF.md), puis choisir un niveau d'ambition.
-2. Prendre connaissance du contrat [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json).
-3. Executer la chaine sur [data/sample-claim](data/sample-claim/).
-4. Mesurer le resultat avec [EVALUATION.md](EVALUATION.md).
-5. Pour noter les equipes, suivre [EVALUATOR_GUIDE.md](EVALUATOR_GUIDE.md).
-6. Completer [SUBMISSION.md](SUBMISSION.md) avant la soutenance.
-7. Pour le workflow des branches et les acces directs, suivre [COLLABORATION.md](COLLABORATION.md).
-8. Pour les resultats et metriques a fournir, suivre [RESULTS_EXPECTATIONS.md](RESULTS_EXPECTATIONS.md).
+## Démarrage rapide
 
-## Travail demande aux equipes
+Prérequis : [uv](https://docs.astral.sh/uv/). Python 3.12 est installé par uv. Aucune clé d'API n'est nécessaire : tout fonctionne en mode déterministe, sur CPU.
 
-Construire un prototype qui transforme un dossier de sinistre automobile en decision exploitable et verifiable.
-
-Le prototype doit au minimum :
-
-- recevoir et valider un dossier de sinistre ;
-- analyser au moins deux modalites, par exemple formulaire + image ou formulaire + document ;
-- produire des conclusions structurees dans l'EvidenceStore ;
-- rechercher les clauses pertinentes du contrat et citer les preuves utilisees ;
-- calculer un score de risque de fraude avec des signaux explicables ;
-- prendre une decision ou orienter le dossier vers une revue humaine ;
-- gerer au moins un fichier manquant, une information contradictoire ou une sortie invalide ;
-- fournir une demonstration, des tests et des mesures ;
-- documenter les choix techniques, les limites, la latence et le cout estime.
-
-Les equipes peuvent choisir le niveau de base, intermediaire ou avance decrit dans [BRIEF.md](BRIEF.md). Elles doivent privilegier une chaine complete et mesuree plutot qu'une couverture superficielle de toutes les modalites.
-
-## Dataset principal recommande
-
-Le projet recommande **VehiDE** pour l'analyse des dommages automobiles. Il contient environ 13 945 photos haute resolution et plus de 32 000 instances annotees. La page du dataset indique une licence Apache 2.0. Les instructions de telechargement reproductibles sont dans [data/vehide/README.md](data/vehide/README.md).
-
-Les images ne sont pas incluses dans GitHub en raison de leur taille ; chaque equipe les telecharge localement.
-
-Le pack de cas synthetiques inclut aussi des declarations, polices, clauses de contrat et resultats attendus pour tester le flux complet : [data/synthetic-dataset/README.md](data/synthetic-dataset/README.md).
-
-
-
-## Principes non negociables
-
-- Les donnees de demonstration sont synthetiques : ne jamais deposer de donnees personnelles reelles.
-- L'arbitre ne lit que l'EvidenceStore, jamais les pieces brutes.
-- Toute affirmation de decision doit citer un `evidence_id` existant.
-- Une sortie invalide doit etre rejetee explicitement et rester observable.
-- Les secrets restent dans un fichier `.env` local et ne sont jamais commites.
-
-## Structure
-
-```text
-BRIEF.md                 Sujet et objectifs
-ARCHITECTURE.md          Architecture cible et flux de demo
-DATASETS.md              Donnees autorisees et regles de confidentialite
-EVALUATION.md            Mesures et grille de notation
-SUBMISSION.md            Checklist de rendu des equipes
-EVALUATOR_GUIDE.md       Procedure de notation commune
-contracts/               Contrats JSON de l'interface entre agents
-data/sample-claim/       Dossier synthetique de demonstration
-data/synthetic-dataset/  Cas, polices et contrat synthetiques
-data/vehide/             Instructions pour le dataset image principal
+```bash
+uv sync
+uv run pytest -q
+uv run python -m vericlaim.cli run data/synthetic-dataset --out out/
 ```
 
-## Services optionnels
+La dernière commande traite les 4 dossiers du kit et écrit un fichier JSON par dossier (décision, EvidenceStore, trace, lettre) et un `summary.json`. Résultats attendus et obtenus : [results/kit-results.md](results/kit-results.md). Exemple de décision : [results/example-decision.json](results/example-decision.json).
 
-Une implementation locale est acceptable. Les services suivants sont facultatifs : un fournisseur LLM, Supabase pour la persistance et Langfuse pour la tracabilite. Les equipes doivent documenter leurs choix et les limites de leur prototype.
+Composants optionnels :
+- **Vision** : `uv pip install ultralytics open-clip-torch`, plus des poids YOLO entraînés sur VehiDE (notebook [training/](training/)).
+- **Entraînement fraude** : `uv sync --group training`, avec le jeu Kaggle CC0 stocké hors du dépôt.
 
-## Licence des donnees
+## Architecture
 
-Chaque equipe doit verifier la licence des jeux de donnees externes utilises et l'indiquer dans sa presentation. Le dossier `data/sample-claim` est synthetique et fourni uniquement pour la demonstration.
+```text
+dossier ──► ingestion (validation, pièces manquantes, types refusés)
+              │
+              ▼
+        spécialistes en parallèle (délai et nouvelle tentative par agent)
+        ├─ formulaire + police   → ev-form-*, ev-policy-*
+        ├─ document PDF (devis)  → ev-pdf-*      (défense contre l'injection)
+        ├─ image (YOLO / CLIP)   → ev-image-*    (T-04)
+        └─ RAG contrat hybride   → ev-contract-* (BM25 + dense optionnel, fusion RRF)
+              │
+              ▼
+        EvidenceStore validé (Pydantic, ids uniques, schéma contracts/)
+              │
+              ├─► audit de cohérence intermodale (dates, montants, zones, type)
+              ├─► scoreur de fraude : signaux explicables + a priori LightGBM (T-07)
+              ▼
+        instantané JSON re-validé ──► ARBITRE AVEUGLE (règles R0–R6, déterministe)
+                                        │  validateur de citations à 3 niveaux
+                                        ▼
+                                décision + citations ──► lettre
+```
+
+| Garantie | Comment elle est tenue | Preuve dans le code |
+|---|---|---|
+| Le coordinateur est du code déterministe : aucun LLM ne choisit les étapes | `src/vericlaim/orchestrator.py` enchaîne des étapes fixes | `test_ac12_orchestrator_runs_without_any_llm` |
+| L'arbitre ne lit que l'EvidenceStore validé | L'arbitre reçoit un instantané JSON re-validé. Un hook d'audit Python bloque toute ouverture de fichier, et les pièces brutes sont renommées pendant le test. | `test_ac11_blind_to_files_and_deterministic`, `test_ac7_arbiter_receives_revalidated_snapshot` |
+| Aucune citation inventée | `validate_citations` vérifie trois niveaux : format, existence de la preuve, existence de la clause. Une citation invalide entraîne le rejet de l'explication et un repli sur un gabarit déterministe. | `test_ac9_validate_citations_levels`, `test_ac10_explainer_validation_and_fallback` |
+| Un score de fraude n'est jamais une preuve | Gabarits neutres. Une garde lexicale refuse « fraude », « suspect », « preuve de »… La route `fraud_review` envoie le dossier en revue, sans conclusion. | `test_ac17_neutrality_guard_applies_on_every_route` |
+| États d'erreur explicites, et le graphe va toujours au bout | `invalid_input`, `low_quality`, `extraction_failed`, `citation_invalid`, `needs_human_review`. Toute exception donne une issue de repli (R0 ou RX). | `test_ac9_invalid_claim_still_yields_outcome`, `test_ac8_fraud_scorer_failure_degrades_to_human_review` |
+
+Règles de l'arbitre, dans l'ordre :
+
+| Règle | Condition | Effet |
+|---|---|---|
+| R0 | Dossier inutilisable | Rejet |
+| R1 | Preuves police absentes | Revue humaine |
+| R2 | Incident non couvert ou hors période | `not_covered` |
+| R3 | Pièce importante manquante | Revue humaine |
+| R4 | Contradictions ou score ≥ 0,7 | Revue fraude |
+| R5 | Ambiguïté : écarts mineurs, preuve peu fiable | Revue humaine |
+| R6 | Aucune des conditions précédentes | `covered`, montant = devis − franchise |
+
+Détails : [specs/](specs/), décisions d'architecture : [coordination/DECISIONS.md](coordination/DECISIONS.md).
+
+**Rôle des LLM** : ils ne servent ni au routage ni à la décision. Le point d'extension `Explainer` peut reformuler l'explication, mais sa sortie est validée par Pydantic, par les citations et par la garde de neutralité, et elle est refusée dès qu'un signal de fraude existe. Fournisseurs prévus via LiteLLM : Groq, et NVIDIA NIM en secours, avec un cache disque. Sans clé, le système reste entièrement déterministe.
+
+## Évaluation
+
+- **Kit (développement)** : 4/4 dossiers conformes à `expected-results.json` ([results/kit-results.md](results/kit-results.md)). Ces cas ont servi au réglage : ce ne sont pas des métriques de test.
+- **Split caché (T-10)** : environ 200 dossiers synthétiques générés avec une graine fixe, disjoints des cas de réglage, avec des perturbations (image floue, pièce supprimée, PDF illisible, injection, dates incohérentes). Métriques : exactitude de la décision et de la route, taux de revue humaine, validité des citations, précision et rappel de la fraude, robustesse, latence p50/p95. Chiffres : `results/metrics.json` *(à compléter à la fusion de T-10)*.
+- **Tests** : plus de 225 tests automatiques, dont un test par critère d'acceptation de chaque spec. Lancez `uv run pytest -q`, `uv run ruff check .` et `uv run mypy src` (mode strict).
+
+## Méthode de travail
+
+Développement **spec-driven et test-driven**, avec **revue croisée entre deux IA** : Claude Code d'un côté, Codex de l'autre. Hiba écrit l'image et la fraude avec Claude Code (ADR-013), et c'est Codex qui relit ses tickets.
+
+```text
+SPEC ─► RED (tests) ─► G1 : revue spec + tests par l'autre IA ─► GREEN ─► REFACTOR ─► G2 : revue du code par l'autre IA ─► fusion humaine
+```
+
+Après la G1, les tests sont gelés et ne peuvent plus être affaiblis. Les verdicts de revue sont dans [reviews/](reviews/), le tableau des tickets dans [coordination/BOARD.md](coordination/BOARD.md) et le journal des échanges dans [coordination/HANDOFF.md](coordination/HANDOFF.md). Les règles communes aux agents sont dans [AGENTS.md](AGENTS.md).
+
+## Limites, coût, latence, risques
+
+- **Latence** : environ 1 à 7 ms par dossier sur CPU en mode déterministe, hors chargement des modèles. Le premier chargement de CLIP sur CPU peut prendre plusieurs dizaines de secondes. Il est fait au démarrage (`Pipeline.warmup()`) et l'agent image a un délai propre de 120 s.
+- **Coût** : 0 € en mode déterministe. Avec un LLM, seule l'explication est générée, avec un cache disque et des données synthétiques uniquement.
+- **Données** : uniquement synthétiques. Le jeu de fraude Kaggle (CC0) et VehiDE (Apache 2.0) sont utilisés hors du dépôt. Aucune donnée personnelle ni aucun secret n'est versionné.
+- **Fraude** : l'a priori LightGBM est appris sur une autre population (États-Unis). Il est plafonné et ne peut pas, à lui seul, envoyer un dossier en revue fraude. Les variables sensibles (sexe, âge, situation familiale) sont exclues.
+- **Vision** : sans poids YOLO, l'agent se replie sur CLIP. Sans aucun modèle, il donne `extraction_failed` et le dossier part en revue humaine. Les métadonnées `<title>` et `<desc>` des SVG ne sont jamais utilisées comme preuve.
+- **Non mesuré** : la qualité sur de vraies photos de sinistres, les documents scannés de mauvaise qualité, et la robustesse face à un fraudeur qui connaîtrait les règles.
+
+## Arborescence
+
+| Dossier | Contenu |
+|---|---|
+| `src/vericlaim/contracts/` | Contrats Pydantic : Claim, Evidence, EvidenceStore, Decision |
+| `src/vericlaim/ingest/`, `agents/` | Ingestion et spécialistes |
+| `src/vericlaim/consistency/`, `fraud/` | Cohérence intermodale, scoreur de fraude |
+| `src/vericlaim/arbiter/`, `letter/` | Arbitre aveugle, validateur de citations, lettre |
+| `src/vericlaim/orchestrator.py`, `cli.py` | Orchestration déterministe, interface en ligne de commande |
+| `eval/` | Banc d'évaluation (split caché, perturbations, métriques) |
+| `training/` | Notebooks Kaggle (YOLO VehiDE, LightGBM fraude) |
+| `specs/`, `reviews/`, `coordination/` | Specs, verdicts de revue, tableau et décisions |
+| `results/` | Résultats publiés |

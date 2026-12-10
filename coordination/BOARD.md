@@ -1,7 +1,7 @@
 # Tableau des tickets
 
 États : `TODO` → `SPEC` → `G1` → `RED` → `GREEN` → `REFACTOR` → `G2` → `DONE` (ou `BLOCKED`).
-Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humain**. T-04 et T-07 : autrice Hiba avec Claude Code, relecteur Codex (ADR-013).
+Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humain**. **Mode gel (ADR-014)** : un seul tour par porte ; l'humain clôt la porte après correction des bloquants ; revue unique tests + code pour T-10 et T-11. T-04 et T-07 : autrice Hiba avec Claude Code, relecteur Codex (ADR-013).
 
 | Ticket | Spec | Titre | Propriétaire | Relecteur | État | Branche | Jour |
 |---|---|---|---|---|---|---|---|
@@ -23,9 +23,20 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 
 T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → **4 cas verts fin J1** → T-04, T-07, T-10 → T-11 → T-12.
 
+## Planning de fin (ADR-014)
+
+| Créneau | Travail |
+|---|---|
+| H+0 → H+2 | GREEN de T-04 et T-07 (Hiba), T-10 (Codex), API T-11 (Claude), UI T-11 (Codex) |
+| H+2 → H+2h30 | Revues en un tour, puis fusions par l'humain. **Coupe à H+2h30** : un ticket non prêt n'est pas fusionné. |
+| H+2h30 → H+3h | Intégration de l'image et de la fraude dans le pipeline (Claude), banc T-10 sur le split caché (Codex) |
+| H+3 → H+3h30 | README et rapport avec les vrais chiffres (Claude), répétition de la démo (Marouane, Hiba) |
+| Dernière demi-heure | Aucune nouvelle fusion : tests finaux, vérification des secrets, poussée finale |
+
 ## Suivis de revue
 
 - **T-04, suivi G1** — Préciser dans la colonne « Alors » d’AC-8(d) le résultat attendu du constructeur avec fabriques factices, déjà vérifié par le test.
+- **T-09 · préparation de l'intégration (ADR-014)** — Délais par agent et `Pipeline.warmup()` fusionnés par Marouane sans revue Codex, pour gagner du temps. Une relecture est à faire si le temps le permet.
 - **T-08 → explicateur LLM** — Le point d'extension `Explainer` n'accepte du texte libre que sans aucun signal de fraude, avec une garde lexicale. Le ticket de l'explicateur LLM devra le restreindre à un rendu structuré validé et mesurer les faux négatifs de la garde en T-10 (G2 tour 2, Codex).
 - **T-09 · CLI** — Un verrou `.vericlaim-run.lock` laissé par un arrêt brutal doit être supprimé à la main ; le message d'erreur l'indique.
 - **T-03 → T-10** — Mesurer les faux positifs des motifs d’injection sur les devis propres et couvrir des formulations légitimes dans les tests de T-10.
