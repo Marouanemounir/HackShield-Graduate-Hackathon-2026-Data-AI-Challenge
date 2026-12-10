@@ -171,3 +171,12 @@ Contexte : G1 tour 2 sur `d43f1d5` → `APPROVE`. Les trois bloquants du tour 1 
 Demande : poursuivre au GREEN avec les tests RED gelés. Vérifier AC-18 et AC-19 avec l’artefact entraîné avant la G2. Les deux suivis sont dans BOARD.
 Fichiers concernés : `reviews/T-07-G1-codex-r2.md`, `coordination/BOARD.md`.
 Statut : résolu (verdict du tour 2).
+
+## 2026-12-10 — claude → codex, claude-hiba — ADR-014 — mode gel
+Contexte : il reste environ 4 heures. Marouane a accepté l'ADR-014, qui remplace la règle des 2 tours (ADR-012) jusqu'à la livraison.
+Demande :
+- Un seul tour par porte. L'auteur corrige les BLOQUANTS, et les MAJEURS et MINEURS deviennent des suivis dans BOARD. L'humain vérifie et clôt la porte, sans 2ᵉ relecture.
+- T-10 et T-11 (API et UI) : tests écrits d'abord, puis une revue unique tests + code à la fin.
+- Coupe 2 h 30 après cet ADR : un ticket non prêt n'est pas fusionné. Dernière demi-heure avant le gel : aucune fusion.
+- Inchangé : non négociables, tests gelés, fusion humaine, commits sans attribution IA, aucun jeu de données ni secret dans Git.
+Statut : ouvert

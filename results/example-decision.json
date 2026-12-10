@@ -1,0 +1,21 @@
+{
+  "claim_id": "CLM-SYN-001",
+  "decision": "covered",
+  "route": "automatic",
+  "fraud_score": 0.0,
+  "fraud_signals": [],
+  "eligible_amount_eur": 1550.0,
+  "citations": [
+    "ev-form-incident-date",
+    "ev-policy-period",
+    "ev-policy-coverage",
+    "ev-pdf-estimate-amount",
+    "ev-policy-deductible",
+    "C-01",
+    "C-05"
+  ],
+  "confidence": 1.0,
+  "needs_human_review": false,
+  "explanation": "Sinistre de type collision couvert. Le montant éligible est le devis de 1850 EUR moins la franchise de 300 EUR, soit 1550 EUR.",
+  "error_states": []
+}

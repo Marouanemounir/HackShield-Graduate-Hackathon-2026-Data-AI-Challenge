@@ -6,6 +6,8 @@ go through the owning spec and its tests.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Final
 
 # --- SPEC-01 Ingestion -----------------------------------------------------------------
@@ -140,6 +142,10 @@ SPECIALIST_TIMEOUT_S: Final[float] = 30.0
 
 #: Extra attempts after a specialist raises or times out.
 SPECIALIST_RETRIES: Final[int] = 1
+
+#: Per-agent timeout overrides, in seconds (ADR-014 integration prep). The image agent may
+#: load CLIP/YOLO on CPU on its first call, which can exceed the default 30 s.
+SPECIALIST_TIMEOUTS_S: Final[Mapping[str, float]] = MappingProxyType({"image": 120.0})
 
 # --- SPEC-03 Document agent ------------------------------------------------------------
 

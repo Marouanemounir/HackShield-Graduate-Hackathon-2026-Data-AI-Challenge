@@ -1,0 +1,315 @@
+{
+  "claim_id": "CLM-SYN-004",
+  "decision": {
+    "claim_id": "CLM-SYN-004",
+    "decision": "not_covered",
+    "route": "automatic",
+    "fraud_score": 0.0,
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "ev-policy-coverage",
+      "ev-form-incident-type",
+      "C-02"
+    ],
+    "confidence": 1.0,
+    "needs_human_review": false,
+    "explanation": "Un incident de type mechanical_failure n'est pas couvert par les garanties de la police. Clause(s) appliquée(s) : C-02.",
+    "error_states": []
+  },
+  "fraud_risk": "low",
+  "rule": "R2",
+  "store": {
+    "claim_id": "CLM-SYN-004",
+    "domain": "auto",
+    "evidences": [
+      {
+        "evidence_id": "ev-form-incident-date",
+        "source_type": "form",
+        "source_ref": "claim#/incident/date",
+        "claim": "La date du sinistre déclarée est le 2026-11-28.",
+        "confidence": 1.0,
+        "attributes": {
+          "incident_date": "2026-11-28"
+        }
+      },
+      {
+        "evidence_id": "ev-form-incident-type",
+        "source_type": "form",
+        "source_ref": "claim#/incident/type",
+        "claim": "Le type d'incident déclaré est mechanical_failure : « Engine failure without a collision. »",
+        "confidence": 1.0,
+        "attributes": {
+          "incident_type": "mechanical_failure",
+          "description": "Engine failure without a collision."
+        }
+      },
+      {
+        "evidence_id": "ev-form-declared-amount",
+        "source_type": "form",
+        "source_ref": "claim#/estimated_amount_eur",
+        "claim": "Le montant déclaré par l'assuré est de 3100 EUR.",
+        "confidence": 1.0,
+        "attributes": {
+          "amount_eur": 3100.0
+        }
+      },
+      {
+        "evidence_id": "ev-form-attachments",
+        "source_type": "form",
+        "source_ref": "claim#/attachments",
+        "claim": "Le dossier contient 0 photo(s), 1 document(s) et 0 enregistrement(s) audio exploitables.",
+        "confidence": 1.0,
+        "attributes": {
+          "n_image": 0,
+          "n_document": 1,
+          "n_audio": 0,
+          "has_damage_image": false,
+          "has_repair_document": true
+        }
+      },
+      {
+        "evidence_id": "ev-policy-period",
+        "source_type": "contract",
+        "source_ref": "policy:POL-SYN-AUTO-004#effective_dates",
+        "claim": "L'incident du 2026-11-28 survient pendant la période de garantie de la police POL-SYN-AUTO-004 (2026-01-01 au 2026-12-31).",
+        "confidence": 1.0,
+        "attributes": {
+          "effective_from": "2026-01-01",
+          "effective_to": "2026-12-31",
+          "incident_within_period": true,
+          "days_since_policy_start": 331
+        }
+      },
+      {
+        "evidence_id": "ev-policy-coverage",
+        "source_type": "contract",
+        "source_ref": "policy:POL-SYN-AUTO-004#coverage",
+        "claim": "La police POL-SYN-AUTO-004 ne contient pas la garantie requise pour un incident de type mechanical_failure : aucune garantie ne correspond à ce type.",
+        "confidence": 1.0,
+        "attributes": {
+          "coverage": [
+            "third_party_liability"
+          ],
+          "required_coverage": null,
+          "incident_type_covered": false
+        }
+      },
+      {
+        "evidence_id": "ev-policy-deductible",
+        "source_type": "contract",
+        "source_ref": "policy:POL-SYN-AUTO-004#deductible_eur",
+        "claim": "La franchise de la police POL-SYN-AUTO-004 est de 0 EUR.",
+        "confidence": 1.0,
+        "attributes": {
+          "deductible_eur": 0.0
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-01",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-01",
+        "claim": "Clause C-01 (Collision damage) : Collision damage is covered when the incident occurs between the policy effective dates and the reported damage is consistent with the declared event.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-01",
+          "title": "Collision damage",
+          "text": "Collision damage is covered when the incident occurs between the policy effective dates and the reported damage is consistent with the declared event.",
+          "polarity": "inclusion",
+          "best_rank": 2,
+          "queries": [
+            0
+          ],
+          "retrieval_mode": "bm25"
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-02",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-02",
+        "claim": "Clause C-02 (Mechanical failure) : Mechanical failure without an insured collision is excluded from `collision_damage` coverage.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-02",
+          "title": "Mechanical failure",
+          "text": "Mechanical failure without an insured collision is excluded from `collision_damage` coverage.",
+          "polarity": "exclusion",
+          "best_rank": 1,
+          "queries": [
+            0
+          ],
+          "retrieval_mode": "bm25"
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-03",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-03",
+        "claim": "Clause C-03 (Evidence requirement) : The claimant must provide a description of the incident and reasonable evidence of the damage. Missing evidence does not prove fraud; it requires human review.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-03",
+          "title": "Evidence requirement",
+          "text": "The claimant must provide a description of the incident and reasonable evidence of the damage. Missing evidence does not prove fraud; it requires human review.",
+          "polarity": "procedure",
+          "best_rank": 1,
+          "queries": [
+            2,
+            3
+          ],
+          "retrieval_mode": "bm25"
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-04",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-04",
+        "claim": "Clause C-04 (Fraud review) : Material contradictions between the declared date, the damage description, the repair estimate and available history require a fraud review. A fraud signal is not, by itself, proof of fraud.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-04",
+          "title": "Fraud review",
+          "text": "Material contradictions between the declared date, the damage description, the repair estimate and available history require a fraud review. A fraud signal is not, by itself, proof of fraud.",
+          "polarity": "procedure",
+          "best_rank": 1,
+          "queries": [
+            1,
+            2,
+            3
+          ],
+          "retrieval_mode": "bm25"
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-05",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-05",
+        "claim": "Clause C-05 (Deductible) : When a covered claim is accepted, the deductible stated in the policy is subtracted from the eligible repair amount.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-05",
+          "title": "Deductible",
+          "text": "When a covered claim is accepted, the deductible stated in the policy is subtracted from the eligible repair amount.",
+          "polarity": "procedure",
+          "best_rank": 1,
+          "queries": [
+            1
+          ],
+          "retrieval_mode": "bm25"
+        }
+      },
+      {
+        "evidence_id": "ev-pdf-estimate-amount",
+        "source_type": "pdf",
+        "source_ref": "../sample-claim/repair-estimate.txt#L5",
+        "claim": "Le devis indique un montant total TTC de 1850 EUR.",
+        "confidence": 1.0,
+        "attributes": {
+          "amount_eur": 1850.0
+        }
+      },
+      {
+        "evidence_id": "ev-pdf-estimate-date",
+        "source_type": "pdf",
+        "source_ref": "../sample-claim/repair-estimate.txt#L6",
+        "claim": "Le devis est daté du 2026-11-18.",
+        "confidence": 1.0,
+        "attributes": {
+          "estimate_date": "2026-11-18"
+        }
+      },
+      {
+        "evidence_id": "ev-pdf-estimate-zone",
+        "source_type": "pdf",
+        "source_ref": "../sample-claim/repair-estimate.txt#L4",
+        "claim": "La zone réparée indiquée dans le devis est « aile avant gauche et portiere avant gauche ».",
+        "confidence": 1.0,
+        "attributes": {
+          "zone": "aile avant gauche et portiere avant gauche"
+        }
+      },
+      {
+        "evidence_id": "ev-pdf-estimate-reference",
+        "source_type": "pdf",
+        "source_ref": "../sample-claim/repair-estimate.txt#L2",
+        "claim": "La référence du devis est « DEV-001 ».",
+        "confidence": 1.0,
+        "attributes": {
+          "reference": "DEV-001"
+        }
+      }
+    ],
+    "fraud": {
+      "score": 0.0,
+      "signals": [],
+      "details": []
+    },
+    "consistency": {
+      "status": "inconsistent",
+      "issues": [
+        "amount_mismatch [ev-form-declared-amount, ev-pdf-estimate-amount] Montant déclaré 3100 EUR contre 1850 EUR au devis (écart 68 %).",
+        "estimate_before_incident [ev-form-incident-date, ev-pdf-estimate-date] Devis daté du 2026-11-18, antérieur au sinistre du 2026-11-28."
+      ]
+    }
+  },
+  "letter": "Objet : votre déclaration de sinistre CLM-SYN-004\n\nMadame, Monsieur,\n\nAprès examen, votre sinistre n'est pas couvert par les garanties de votre contrat.\nUn incident de type mechanical_failure n'est pas couvert par les garanties de la police. Clause(s) appliquée(s) : C-02.\n\nClauses appliquées :\n- C-02 (Mechanical failure)\n\nNous restons à votre disposition.\nLe service sinistres\n",
+  "trace": [
+    {
+      "step": "ingest",
+      "status": "ok",
+      "duration_ms": 0.408,
+      "attempts": 1,
+      "detail": ""
+    },
+    {
+      "step": "specialist:form",
+      "status": "ok",
+      "duration_ms": 0.191,
+      "attempts": 1,
+      "detail": ""
+    },
+    {
+      "step": "specialist:contract",
+      "status": "ok",
+      "duration_ms": 0.466,
+      "attempts": 1,
+      "detail": ""
+    },
+    {
+      "step": "specialist:document",
+      "status": "ok",
+      "duration_ms": 0.626,
+      "attempts": 1,
+      "detail": ""
+    },
+    {
+      "step": "consistency",
+      "status": "ok",
+      "duration_ms": 0.123,
+      "attempts": 1,
+      "detail": "inconsistent"
+    },
+    {
+      "step": "fraud",
+      "status": "ok",
+      "duration_ms": 0.01,
+      "attempts": 1,
+      "detail": ""
+    },
+    {
+      "step": "arbiter",
+      "status": "ok",
+      "duration_ms": 0.109,
+      "attempts": 1,
+      "detail": "R2 automatic"
+    },
+    {
+      "step": "letter",
+      "status": "ok",
+      "duration_ms": 0.015,
+      "attempts": 1,
+      "detail": ""
+    }
+  ],
+  "specialist_errors": []
+}
