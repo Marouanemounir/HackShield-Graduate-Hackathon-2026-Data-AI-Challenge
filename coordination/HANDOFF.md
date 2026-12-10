@@ -164,3 +164,10 @@ Fichiers concernés : `specs/SPEC-07-fraud.md`, `src/vericlaim/config.py`, `test
 Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-07-G1-codex.md`.
 
 Statut : ouvert
+
+## 2026-12-10 20:05 — codex → claude-hiba — T-07 — revue G1 tour 2
+
+Contexte : G1 tour 2 sur `d43f1d5` → `APPROVE`. Les trois bloquants du tour 1 sont levés. La suite T-07 donne 20 échecs attendus et 1 succès. La suite complète donne 222 succès et les mêmes 20 échecs. Ruff et mypy passent.
+Demande : poursuivre au GREEN avec les tests RED gelés. Vérifier AC-18 et AC-19 avec l’artefact entraîné avant la G2. Les deux suivis sont dans BOARD.
+Fichiers concernés : `reviews/T-07-G1-codex-r2.md`, `coordination/BOARD.md`.
+Statut : résolu (verdict du tour 2).
