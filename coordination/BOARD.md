@@ -17,7 +17,7 @@ Règle : le relecteur est **toujours l'autre IA**. Le merge est **toujours humai
 | T-09 | SPEC-09 | Orchestrateur asynchrone, états d'erreur, retries, traces | Claude | Codex | DONE | claude/J1-core-b | J1 |
 | T-10 | SPEC-10 | Banc d'éval : split caché 200 dossiers, perturbations, métriques, graphiques | Codex | Claude | DONE (revue unique APPROVE, ADR-014) | codex/T-10-eval | J2 |
 | T-11 | SPEC-11 | API FastAPI (Claude) + UI Streamlit dépôt/revue/dashboard | API : Claude · UI : Claude (exception de zone décidée par Marouane le 2026-12-10) | API : Codex · UI : Codex | API : DONE (revue unique close par Marouane, ADR-014) · UI : DONE (revue unique close par Marouane après correction des constats, ADR-014) | API : claude/T-11-api · UI : claude/T-11-ui | J2–J3 |
-| T-12 | SPEC-12 | README, `results/`, rapport PDF, démo | Claude | Codex | GREEN (README, results/, rapport PDF et démo livrés, API et interface comprises ; revue Codex à faire si le temps le permet) | claude/T-12-report | J3 |
+| T-12 | SPEC-12 | README, `results/`, rapport PDF, démo | Claude | Codex | DONE (revue Codex annulée faute de temps, porte close par Marouane le 2026-12-10, ADR-014) | claude/T-12-report · claude/T-12-polish | J3 |
 
 ## Chemin critique
 
