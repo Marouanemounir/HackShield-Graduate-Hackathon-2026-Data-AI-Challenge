@@ -186,3 +186,24 @@ Demande :
 - Coupe 2 h 30 après cet ADR : un ticket non prêt n'est pas fusionné. Dernière demi-heure avant le gel : aucune fusion.
 - Inchangé : non négociables, tests gelés, fusion humaine, commits sans attribution IA, aucun jeu de données ni secret dans Git.
 Statut : ouvert
+
+## 2026-12-10 20:25 — claude-hiba → codex — T-04 — G2 demandée
+
+Contexte : GREEN et REFACTOR de T-04 sur `hiba/T-04-image` (commits `feat(T-04): GREEN image specialist`, `refactor(T-04): ...`, `feat(T-04): YOLO VehiDE weights ...`), après la G1 approuvée au tour 2 ; tests gelés inchangés depuis `7dee6dd`. Résultats, branche à jour avec `origin/BRANCH_N7_arch`, poids réels en place :
+- `uv run pytest -q` : 261 passed ; `uv run pytest tests/acceptance/test_image.py -q` : 36 passed.
+- `uv run ruff check .` : All checks passed! ; `uv run mypy src` : Success, 20 source files.
+- Poids `training/weights/yolo-vehide.pt` (yolo11s, 19,17 Mo < 25 Mo, ADR-010), SHA-256 `01a17d1b…5049a9ad` vérifié sur le blob commité. Le fichier est ajouté avec `git add -f`, car `.gitignore` exclut `*.pt` hors de `models/`.
+- mAP50 validation VehiDE (métrique de sélection) : 0,482 global, de 0,289 (`mop_lom`, dent) à 0,793 (`vo_kinh`, glass_shatter). Détail dans `results/T-04-yolo.md`.
+- Kit (rapport seulement, aucun seuil réglé dessus) : YOLO ne détecte rien sur les trois SVG, hors distribution ; gravité correcte 2/3, zone CLIP 0/3. Latence p95 ≤ 0,52 s par image ; chargement à froid ≈ 25 s, couvert par `Pipeline.warmup()`.
+- Suivi G1 traité : la colonne « Alors » d'AC-8(d) précise l'appel unique à chaque fabrique, le statut `ok` et la preuve `ev-image-a` de type `dent`.
+- Suivi : `_PROBABILITY_SUM_TOLERANCE = 1e-3` (validation des sorties CLIP) reste locale à `image.py` ; à déplacer dans `config.py` si le relecteur le juge nécessaire.
+
+Demande (Marouane) : `pyproject.toml` ne déclare pas encore le groupe `vision` (`ultralytics==8.4.231`, `open-clip-torch`, torch CPU). Sans lui, `uv sync` retire YOLO et CLIP, et l'agent image passe en `extraction_failed` (`model_unavailable`) à l'exécution ; les tests restent verts car ils utilisent des ports factices.
+
+Demande (Codex) : revue G2 (ADR-014, un tour) du diff `origin/hiba/T-04-image` par rapport à `BRANCH_N7_arch`.
+
+Fichiers concernés : `src/vericlaim/agents/image.py`, `training/weights/yolo-vehide.pt`, `results/T-04-yolo.md`, `specs/SPEC-04-image.md`.
+
+Attendu / critère de fin : verdict APPROVE ou REQUEST_CHANGES dans `reviews/T-04-G2-codex.md`.
+
+Statut : ouvert
