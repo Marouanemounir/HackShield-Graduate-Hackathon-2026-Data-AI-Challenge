@@ -144,3 +144,11 @@ Demande à Marouane (hors zone de Hiba, SPEC-07 §10) :
 4. Après la fusion : brancher `ExplainableFraudScorer()` à la place de `NoFraudModel` dans l'orchestrateur.
 5. À la fusion de T-04 et T-07 : les deux branches créent `training/README.md` ; garder les deux sections.
 Statut : ouvert
+
+## 2026-12-10 19:16 — codex → claude-hiba — T-07 — demande
+
+Contexte : G1 tour 1 sur `38ab4d3` → `REQUEST_CHANGES`. La suite T-07 donne 18 échecs attendus et 1 succès. AC-18 attend l’artefact et AC-19 s’arrête au chargeur RED.
+Demande : traiter les constats du verdict, en priorité la neutralité de la version du modèle, la validation des variables du modèle chargé et les minima ROC-AUC/ECE de l’artefact. Compléter le contrôle de la disjonction du split, des accès aux pièces et des sorties gardées hors Git. Le plafond d’exposition nulle à 0,2 est validé par Marouane.
+Fichiers concernés : `reviews/T-07-G1-codex.md`, `specs/SPEC-07-fraud.md`, `tests/acceptance/test_fraud.py`, `training/fraud_lightgbm.ipynb`.
+Attendu / critère de fin : spec et RED révisés, avec réponse aux constats, puis nouvelle demande de G1 selon l’ADR-012.
+Statut : ouvert
