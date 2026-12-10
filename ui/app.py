@@ -13,6 +13,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -29,16 +31,18 @@ from ui.client import (  # noqa: E402
     ROUTE_LABELS,
     ApiClient,
     ApiResult,
+    contract_clause_ids,
     dashboard_counts,
+    evidence_ids,
     fraud_text,
     kit_examples,
-    parse_citations,
     review_body,
 )
 
 DATASET = ROOT / "data" / "synthetic-dataset"
 SAMPLE = ROOT / "data" / "sample-claim"
 RESULTS = ROOT / "results"
+CONTRACT = DATASET / "contracts" / "auto-policy-synthetic.md"
 
 st.set_page_config(page_title="VeriClaim", layout="wide")
 
@@ -57,6 +61,15 @@ def _show_error(result: ApiResult) -> None:
 
 def _label(mapping: dict[str, str] | Any, key: str) -> str:
     return str(mapping.get(key, key))
+
+
+@contextmanager
+def _safe() -> Iterator[None]:
+    """A response of unexpected shape shows an error instead of breaking the page."""
+    try:
+        yield
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        st.error(f"Réponse de l'API de forme inattendue ({type(exc).__name__}).")
 
 
 # --- sidebar ------------------------------------------------------------------------------------
@@ -118,7 +131,9 @@ def show_claim(claim_id: str) -> None:
     with evidence_tab:
         evidence = client.evidence(claim_id)
         store = evidence.body.get("store") if evidence.ok else None
-        if store is None:
+        if not evidence.ok:
+            _show_error(evidence)
+        elif store is None:
             st.info("Aucune preuve : le dossier n'a pas pu être exploité (règle R0).")
         else:
             rows = [
@@ -135,15 +150,19 @@ def show_claim(claim_id: str) -> None:
             st.dataframe(rows, use_container_width=True, hide_index=True)
     with trace_tab:
         trace = client.trace(claim_id)
-        if trace.ok:
-            st.dataframe(trace.body["trace"], use_container_width=True, hide_index=True)
-            if trace.body["specialist_errors"]:
+        if not trace.ok:
+            _show_error(trace)
+        else:
+            st.dataframe(trace.body.get("trace", []), use_container_width=True, hide_index=True)
+            if trace.body.get("specialist_errors"):
                 st.markdown("**Erreurs des spécialistes**")
                 st.dataframe(trace.body["specialist_errors"], hide_index=True)
     with letter_tab:
         letter = client.letter(claim_id)
-        if letter.ok:
-            st.text(letter.body["letter"])
+        if not letter.ok:
+            _show_error(letter)
+        else:
+            st.text(letter.body.get("letter", ""))
     with review_tab:
         reviews = detail.body["human_reviews"]
         if not reviews:
@@ -153,19 +172,21 @@ def show_claim(claim_id: str) -> None:
                 f"**{review['review_id']}** — {review['reviewer']} — "
                 f"{_label(DECISION_LABELS, review['decision'])} — {review['reviewed_at']}"
             )
+            if review.get("eligible_amount_eur") is not None:
+                st.write(
+                    f"Montant retenu par le gestionnaire : {review['eligible_amount_eur']:.2f} EUR"
+                )
             st.text(review["rationale"])
             st.write("Citations : " + ", ".join(review["citations"]))
         st.caption(
-            st.caption(
-                "La décision automatique ci-dessus reste celle du pipeline ; "
-                "les revues sont tracées à part."
-            )
+            "La décision automatique ci-dessus reste celle du pipeline ; "
+            "les revues sont tracées à part."
         )
 
 
 # --- tab: submit --------------------------------------------------------------------------------
 
-with tab_submit:
+with tab_submit, _safe():
     st.header("Déposer un dossier")
     examples = {e.claim_id: e for e in kit_examples(DATASET / "claims.json", SAMPLE)}
     choice = st.selectbox(
@@ -220,7 +241,7 @@ with tab_submit:
 
 # --- tab: claims --------------------------------------------------------------------------------
 
-with tab_claims:
+with tab_claims, _safe():
     st.header("Dossiers traités")
     listing = client.claims()
     if not listing.ok:
@@ -251,7 +272,7 @@ with tab_claims:
 
 # --- tab: human review --------------------------------------------------------------------------
 
-with tab_review:
+with tab_review, _safe():
     st.header("File de revue humaine")
     st.caption(
         "Dossiers orientés vers une revue humaine ou fraude, sans revue enregistrée. "
@@ -291,23 +312,37 @@ with tab_review:
             )
             amount = st.number_input("Montant éligible (EUR, si couvert)", min_value=0.0, step=50.0)
             rationale = st.text_area("Motif (10 caractères minimum)")
-            citations = st.text_input(
-                "Citations (ex. C-03, ev-form-attachments)",
-                help="Preuves ev-* du dossier ou clauses C-xx du contrat ; elles sont vérifiées.",
+            target_evidence = client.evidence(target)
+            proofs = evidence_ids(target_evidence.body) if target_evidence.ok else []
+            chosen_proofs = st.multiselect(
+                "Preuves du dossier citées",
+                proofs,
+                help="Seules les preuves de l'EvidenceStore de ce dossier sont proposées "
+                "(aucune pour un dossier inexploitable, règle R0).",
+            )
+            chosen_clauses = st.multiselect(
+                "Clauses du contrat citées", contract_clause_ids(CONTRACT)
             )
             send = st.form_submit_button("Enregistrer la revue", type="primary")
         if send:
-            body = review_body(reviewer, decision, amount, rationale, parse_citations(citations))
+            citations = [*chosen_proofs, *chosen_clauses]
+            body = review_body(reviewer, decision, amount, rationale, citations)
             result = client.review(target, body)
             if result.ok:
                 st.success(f"Revue {result.body['review_id']} enregistrée pour {target}.")
+            elif result.error == "citation_invalid":
+                rejected = ", ".join(map(str, result.body.get("fields", [])))
+                st.error(f"Citations refusées par l'API (inexistantes) : {rejected}")
+            elif result.error == "invalid_input" and result.body.get("fields"):
+                fields = ", ".join(map(str, result.body["fields"]))
+                st.error(f"Champs à corriger : {fields}. {result.body.get('message', '')}")
             else:
                 _show_error(result)
 
 
 # --- tab: dashboard -----------------------------------------------------------------------------
 
-with tab_dashboard:
+with tab_dashboard, _safe():
     st.header("Tableau de bord")
     listing = client.claims()
     if listing.ok and listing.body:
