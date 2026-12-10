@@ -35,6 +35,7 @@ T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → *
 
 ## Suivis de revue
 
+- **T-09 · préparation de l'intégration (ADR-014)** — Délais par agent et `Pipeline.warmup()` fusionnés par Marouane sans revue Codex, pour gagner du temps. Une relecture est à faire si le temps le permet.
 - **T-08 → explicateur LLM** — Le point d'extension `Explainer` n'accepte du texte libre que sans aucun signal de fraude, avec une garde lexicale. Le ticket de l'explicateur LLM devra le restreindre à un rendu structuré validé et mesurer les faux négatifs de la garde en T-10 (G2 tour 2, Codex).
 - **T-09 · CLI** — Un verrou `.vericlaim-run.lock` laissé par un arrêt brutal doit être supprimé à la main ; le message d'erreur l'indique.
 - **T-03 → T-10** — Mesurer les faux positifs des motifs d’injection sur les devis propres et couvrir des formulations légitimes dans les tests de T-10.
