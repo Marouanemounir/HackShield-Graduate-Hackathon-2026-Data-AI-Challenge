@@ -35,6 +35,7 @@ T-00 → (T-01, T-02, T-03, T-05 en parallèle) → T-06 → T-08 → T-09 → *
 
 ## Suivis de revue
 
+- **T-07 · G2 (MAJEUR, suivi ADR-014)** — Un attribut numérique non représentable en flottant (ex. `deductible_eur = 10**400`) fait lever `OverflowError` dans `math.isfinite` (`src/vericlaim/fraud/features.py`), y compris en règles seules. À traiter comme valeur manquante (SPEC-07 §3.2).
 - **T-07 → T-09/T-11** — À l’intégration, vérifier la première inférence avec un artefact valide et un dossier téléversé hors de `data/`. Le hook d’AC-15 couvre les pièces du kit et le dossier du modèle.
 - **T-07 · entrées numériques hors plage** — Traiter une preuve numérique non représentable en flottant comme une valeur manquante et vérifier que le scoreur conserve ses signaux à règles.
 - **T-09 · préparation de l'intégration (ADR-014)** — Délais par agent et `Pipeline.warmup()` fusionnés par Marouane sans revue Codex, pour gagner du temps. Une relecture est à faire si le temps le permet.

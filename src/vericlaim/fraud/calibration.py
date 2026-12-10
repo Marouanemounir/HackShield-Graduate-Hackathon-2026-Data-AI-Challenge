@@ -1,7 +1,8 @@
 """Pure calibration of the raw prior score (SPEC-07 §3.4).
 
 The calibrator is the JSON object written by ``training/fraud_lightgbm.ipynb``: no pickle, no
-scikit-learn at inference. Any malformed calibrator raises ``ValueError``.
+scikit-learn at inference. Any malformed calibrator raises ``ValueError``, including one
+that would reverse the order of the risk (decreasing isotonic nodes, Platt slope ``a >= 0``).
 """
 
 from __future__ import annotations
@@ -29,6 +30,10 @@ def _points(calibrator: Mapping[str, Any]) -> tuple[list[float], list[float]]:
     x, y = [_finite(v) for v in xs], [_finite(v) for v in ys]
     if not x or len(x) != len(y) or any(b < a for a, b in pairwise(x)):
         raise ValueError("isotonic calibrator needs sorted 'x' and 'y' of the same length")
+    if any(not 0.0 <= v <= 1.0 for v in (*x, *y)):
+        raise ValueError("isotonic calibrator nodes must lie in [0, 1]")
+    if any(b < a for a, b in pairwise(y)):
+        raise ValueError("isotonic calibrator must be non-decreasing: it may not reverse the risk")
     return x, y
 
 
@@ -59,7 +64,10 @@ def apply_calibration(raw: float, calibrator: Mapping[str, Any]) -> float:
     if method == "isotonic":
         out = _isotonic(value, *_points(calibrator))
     elif method == "platt":
-        out = _platt(value, _finite(calibrator.get("a")), _finite(calibrator.get("b")))
+        slope = _finite(calibrator.get("a"))
+        if slope >= 0.0:  # 1 / (1 + exp(a·raw + b)) increases with raw only when a < 0
+            raise ValueError("platt calibrator must be increasing (a < 0)")
+        out = _platt(value, slope, _finite(calibrator.get("b")))
     else:
         raise ValueError(f"unknown calibration method: {method!r}")
     return min(1.0, max(0.0, out))
