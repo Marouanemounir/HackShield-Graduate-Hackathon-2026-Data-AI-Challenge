@@ -92,3 +92,10 @@ def test_image_agent_is_wired_only_when_vision_is_installed(
     monkeypatch.setattr(orchestrator, "vision_available", lambda: True)
     names = [s.name for s in orchestrator.Pipeline(index).specialists]
     assert names[-1] == "image"
+
+
+def test_default_pipeline_uses_the_t07_scorer() -> None:
+    from vericlaim.fraud import ExplainableFraudScorer
+
+    index = orchestrator.contract_index_for(DATASET)
+    assert isinstance(orchestrator.Pipeline(index).fraud_scorer, ExplainableFraudScorer)

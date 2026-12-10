@@ -96,6 +96,17 @@ class NoFraudModel:
         return FraudAssessment(score=0.0)
 
 
+def default_fraud_scorer() -> FraudScorer:
+    """T-07 explainable scorer when installed; the prior model itself loads lazily and
+    falls back to rules only if its artefact is missing or invalid (SPEC-07)."""
+    try:
+        module = importlib.import_module("vericlaim.fraud")
+    except ImportError:
+        return NoFraudModel()
+    scorer_class = getattr(module, "ExplainableFraudScorer", None)
+    return NoFraudModel() if scorer_class is None else scorer_class()
+
+
 class StepTrace(ContractModel):
     step: str
     status: str
@@ -178,7 +189,7 @@ class Pipeline:
                 defaults.append(image)
             specialists = defaults
         self.specialists = list(specialists)
-        self.fraud_scorer: FraudScorer = fraud_scorer or NoFraudModel()
+        self.fraud_scorer: FraudScorer = fraud_scorer or default_fraud_scorer()
         self.explainer = explainer
         self.timeout_s = timeout_s
         self.retries = retries
@@ -512,4 +523,5 @@ __all__ = [
     "StepTrace",
     "contract_index_for",
     "decide",
+    "default_fraud_scorer",
 ]

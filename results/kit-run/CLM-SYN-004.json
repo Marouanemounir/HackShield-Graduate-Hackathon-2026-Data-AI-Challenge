@@ -4,8 +4,11 @@
     "claim_id": "CLM-SYN-004",
     "decision": "not_covered",
     "route": "automatic",
-    "fraud_score": 0.0,
-    "fraud_signals": [],
+    "fraud_score": 0.2,
+    "fraud_signals": [
+      "Devis daté avant la date déclarée du sinistre.",
+      "Montant déclaré très éloigné du devis (écart supérieur à 20 %)."
+    ],
     "eligible_amount_eur": null,
     "citations": [
       "ev-policy-coverage",
@@ -242,9 +245,49 @@
       }
     ],
     "fraud": {
-      "score": 0.0,
-      "signals": [],
-      "details": []
+      "score": 0.2,
+      "signals": [
+        "Devis daté avant la date déclarée du sinistre.",
+        "Montant déclaré très éloigné du devis (écart supérieur à 20 %)."
+      ],
+      "details": [
+        {
+          "code": "estimate_before_incident",
+          "description": "Devis daté avant la date déclarée du sinistre.",
+          "weight": 0.5,
+          "evidence_ids": [
+            "ev-form-incident-date",
+            "ev-pdf-estimate-date"
+          ]
+        },
+        {
+          "code": "amount_mismatch",
+          "description": "Montant déclaré très éloigné du devis (écart supérieur à 20 %).",
+          "weight": 0.45,
+          "evidence_ids": [
+            "ev-form-declared-amount",
+            "ev-pdf-estimate-amount"
+          ]
+        },
+        {
+          "code": "prior_probability",
+          "description": "A priori tabulaire lgbm5-20261210-0a34ab2a : probabilité calibrée 0,02.",
+          "weight": 0.020027696797423278,
+          "evidence_ids": [
+            "ev-policy-period",
+            "ev-policy-deductible",
+            "ev-policy-coverage"
+          ]
+        },
+        {
+          "code": "no_exposure",
+          "description": "Garantie non applicable : aucune indemnité en jeu, score plafonné à 0,2.",
+          "weight": 0.0,
+          "evidence_ids": [
+            "ev-policy-coverage"
+          ]
+        }
+      ]
     },
     "consistency": {
       "status": "inconsistent",
@@ -259,63 +302,63 @@
     {
       "step": "ingest",
       "status": "ok",
-      "duration_ms": 0.265,
+      "duration_ms": 0.301,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:form",
       "status": "ok",
-      "duration_ms": 0.131,
+      "duration_ms": 0.149,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:contract",
       "status": "ok",
-      "duration_ms": 0.507,
+      "duration_ms": 0.506,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:image",
       "status": "invalid_input",
-      "duration_ms": 0.05,
+      "duration_ms": 0.053,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:document",
       "status": "ok",
-      "duration_ms": 0.725,
+      "duration_ms": 0.861,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "consistency",
       "status": "ok",
-      "duration_ms": 0.125,
+      "duration_ms": 0.142,
       "attempts": 1,
       "detail": "inconsistent"
     },
     {
       "step": "fraud",
       "status": "ok",
-      "duration_ms": 0.011,
+      "duration_ms": 0.534,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "arbiter",
       "status": "ok",
-      "duration_ms": 0.104,
+      "duration_ms": 0.116,
       "attempts": 1,
       "detail": "R2 automatic"
     },
     {
       "step": "letter",
       "status": "ok",
-      "duration_ms": 0.017,
+      "duration_ms": 0.045,
       "attempts": 1,
       "detail": ""
     }

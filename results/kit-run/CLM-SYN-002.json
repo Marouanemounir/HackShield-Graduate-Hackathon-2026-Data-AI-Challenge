@@ -4,8 +4,11 @@
     "claim_id": "CLM-SYN-002",
     "decision": "undetermined",
     "route": "human_review",
-    "fraud_score": 0.0,
-    "fraud_signals": [],
+    "fraud_score": 0.35,
+    "fraud_signals": [
+      "Facteur de l'a priori : franchise (500 EUR) relève le score.",
+      "Facteur de l'a priori : étendue de la garantie (tous risques) relève le score."
+    ],
     "eligible_amount_eur": null,
     "citations": [
       "ev-form-attachments",
@@ -209,9 +212,39 @@
       }
     ],
     "fraud": {
-      "score": 0.0,
-      "signals": [],
-      "details": []
+      "score": 0.35,
+      "signals": [
+        "Facteur de l'a priori : franchise (500 EUR) relève le score.",
+        "Facteur de l'a priori : étendue de la garantie (tous risques) relève le score."
+      ],
+      "details": [
+        {
+          "code": "prior_probability",
+          "description": "A priori tabulaire lgbm5-20261210-0a34ab2a : probabilité calibrée 0,67.",
+          "weight": 0.35,
+          "evidence_ids": [
+            "ev-policy-period",
+            "ev-policy-deductible",
+            "ev-policy-coverage"
+          ]
+        },
+        {
+          "code": "prior_deductible",
+          "description": "Facteur de l'a priori : franchise (500 EUR) relève le score.",
+          "weight": 0.5073,
+          "evidence_ids": [
+            "ev-policy-deductible"
+          ]
+        },
+        {
+          "code": "prior_base_policy",
+          "description": "Facteur de l'a priori : étendue de la garantie (tous risques) relève le score.",
+          "weight": 0.4902,
+          "evidence_ids": [
+            "ev-policy-coverage"
+          ]
+        }
+      ]
     },
     "consistency": {
       "status": "consistent",
@@ -223,49 +256,49 @@
     {
       "step": "ingest",
       "status": "ok",
-      "duration_ms": 0.376,
+      "duration_ms": 0.582,
       "attempts": 1,
       "detail": "needs_human_review"
     },
     {
       "step": "specialist:form",
       "status": "ok",
-      "duration_ms": 0.17,
+      "duration_ms": 0.195,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:contract",
       "status": "ok",
-      "duration_ms": 0.646,
+      "duration_ms": 0.658,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:document",
       "status": "invalid_input",
-      "duration_ms": 0.043,
+      "duration_ms": 0.054,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "specialist:image",
       "status": "ok",
-      "duration_ms": 451.976,
+      "duration_ms": 370.723,
       "attempts": 1,
       "detail": ""
     },
     {
       "step": "consistency",
       "status": "ok",
-      "duration_ms": 0.044,
+      "duration_ms": 0.047,
       "attempts": 1,
       "detail": "consistent"
     },
     {
       "step": "fraud",
       "status": "ok",
-      "duration_ms": 0.02,
+      "duration_ms": 0.718,
       "attempts": 1,
       "detail": ""
     },
@@ -279,7 +312,7 @@
     {
       "step": "letter",
       "status": "ok",
-      "duration_ms": 0.048,
+      "duration_ms": 0.026,
       "attempts": 1,
       "detail": ""
     }
