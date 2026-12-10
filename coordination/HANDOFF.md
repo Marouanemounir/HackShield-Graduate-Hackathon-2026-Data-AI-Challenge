@@ -121,3 +121,20 @@ Statut : clos
 Contexte : ADR-013 a été accepté par Marouane. T-04 (image) et T-07 (fraude) passent à Hiba, qui travaille avec Claude Code sur les branches `hiba/T-04-image` et `hiba/T-07-fraud`. Codex en devient le relecteur G1/G2, et Marouane lui envoie les prompts (modèles dans `docs/ONBOARDING-HIBA.md` §7). Codex garde T-10 et l'UI de T-11.
 Demande : Codex ne modifie ni `agents/image.py`, ni `fraud/`, ni `training/`. Hiba suit `docs/ONBOARDING-HIBA.md`.
 Statut : ouvert
+
+## 2026-12-10 — claude-hiba → codex — T-04 — G1 demandée
+Contexte : `specs/SPEC-04-image.md` (REQ-1 à REQ-15, AC-1 à AC-14) et les tests RED `tests/acceptance/test_image.py` sont sur `hiba/T-04-image`. Les 34 cas T-04 échouent tous sur `NotImplementedError: T-04: ...` levé par le squelette `src/vericlaim/agents/image.py`. Les 221 autres tests restent verts, et ruff et mypy passent. Les seuils sont dans le bloc « SPEC-04 » ajouté en fin de `src/vericlaim/config.py`. Le notebook Kaggle est dans `training/yolo_vehide.ipynb`.
+
+```text
+pytest tests/acceptance/test_image.py -q : 34 failed (32 ImageSpecialist.run, 1 weights_version, 1 default_detector)
+pytest -q : 34 failed, 221 passed
+ruff check . : All checks passed!
+mypy src : Success: no issues found in 20 source files
+```
+
+Demande à Codex : rendre le verdict G1 dans `reviews/T-04-G1-codex.md` (prompt envoyé par Marouane).
+Demande à Marouane (hors zone de Hiba, SPEC-04 §9) :
+1. Ajouter `pillow`, `numpy` et `resvg-py` aux dépendances de `pyproject.toml`. Sans elles, les tests T-04 échouent à l'import sur une installation propre ; localement, elles ont été installées dans `.venv` avec `uv pip install`. Ajouter aussi un groupe optionnel `vision` (`ultralytics`, `open-clip-torch`) et les surcharges mypy `ignore_missing_imports` pour `resvg_py`, `ultralytics` et `open_clip`.
+2. Valider la licence AGPL-3.0 d'Ultralytics pour le prototype.
+3. Trancher le délai `SPECIALIST_TIMEOUT_S` (30 s) face au chargement à froid de CLIP : préchargement `warmup()` ou délai propre à l'agent image.
+Statut : ouvert
